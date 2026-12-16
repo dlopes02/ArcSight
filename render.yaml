@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: arcsight
+    runtime: node
+    plan: free
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 24.16.0
+      - key: PORT
+        value: 3001

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Crosshair, Music, SlidersHorizontal, Trophy } from 'lucide-react';
+import { Crosshair, Crown, Music, SlidersHorizontal, Trophy, Zap } from 'lucide-react';
 import { soundEngine } from './engine/sound';
 import { loadAppSettings, saveAppSettings } from './utils/storage';
 import {
@@ -13,20 +13,23 @@ import {
 } from './api/client';
 import { ConverterPanel } from './components/ConverterPanel';
 import { ProfilesLeaderboard } from './components/ProfilesLeaderboard';
+import { VipLab } from './components/VipLab';
 
 const Arena3D = lazy(() =>
   import('./components/Arena3D').then((m) => ({ default: m.Arena3D }))
 );
+
 import type {
   AimSession,
   ConvertResult,
   CrosshairConfig,
   GameDefinition,
+  ProPlayerPreset,
   SetupProfile,
   TrainingMode
 } from './types';
 
-type ActiveTab = 'converter' | 'arena' | 'profiles';
+type ActiveTab = 'converter' | 'arena' | 'viplab' | 'profiles';
 
 export function App() {
   const [initialSettings] = useState(() => loadAppSettings());
@@ -108,7 +111,7 @@ export function App() {
         setInitError(
           err instanceof Error
             ? err.message
-            : 'Não foi possível conectar à API do ArcSight.'
+            : 'Não foi possível inicializar o motor do ArcSight.'
         );
       } finally {
         if (active) setLoadingInit(false);
@@ -121,7 +124,7 @@ export function App() {
     };
   }, [loadProfiles, loadLeaderboard]);
 
-  // Recalculate conversion via backend API with tiny debounce
+  // Recalculate conversion
   useEffect(() => {
     if (games.length === 0) return;
     if (sourceSens <= 0 || sourceDpi < 100 || targetDpi < 100) {
@@ -149,7 +152,7 @@ export function App() {
       } finally {
         if (!cancelled) setConverting(false);
       }
-    }, 120);
+    }, 80);
 
     return () => {
       cancelled = true;
@@ -168,6 +171,17 @@ export function App() {
     setSourceDpi(targetDpi);
     setTargetDpi(sourceDpi);
     setSourceSens(nextSens);
+  };
+
+  const handleApplyProPreset = (preset: ProPlayerPreset) => {
+    setSourceGameId(preset.gameId);
+    setSourceDpi(preset.dpi);
+    setSourceSens(preset.sens);
+    setCrosshair(preset.crosshair);
+    // If target game happens to be same as source, pick a complementary FPS or keep user's target DPI
+    if (targetGameId === preset.gameId) {
+      setTargetGameId(preset.gameId === 'valorant' ? 'cs2' : 'valorant');
+    }
   };
 
   const handleSaveProfile = async (name: string) => {
@@ -216,8 +230,13 @@ export function App() {
             <Crosshair size={20} />
           </div>
           <div>
-            <h1>ArcSight</h1>
-            <span>FPS SENSITIVITY ENGINE &amp; 3D AIM ARENA</span>
+            <div className="brand-title-row">
+              <h1>ArcSight</h1>
+              <span className="vip-crown-pill">
+                <Crown size={11} /> VIP
+              </span>
+            </div>
+            <span>PRO ESPORTS SENSITIVITY &amp; 3D AIM SUITE</span>
           </div>
         </div>
 
@@ -237,6 +256,14 @@ export function App() {
           >
             <Crosshair size={16} />
             Arena 3D
+          </button>
+          <button
+            type="button"
+            className={`nav-pill ${activeTab === 'viplab' ? 'nav-pill-active' : ''}`}
+            onClick={() => setActiveTab('viplab')}
+          >
+            <Zap size={16} />
+            Lab VIP
           </button>
           <button
             type="button"
@@ -261,10 +288,10 @@ export function App() {
 
       <main className="main-content">
         {loadingInit ? (
-          <div className="card center-state">Carregando engine do ArcSight...</div>
+          <div className="card center-state">Carregando engine VIP do ArcSight...</div>
         ) : initError ? (
           <div className="card center-state alert-error" role="alert">
-            {initError} — verifique se o backend está rodando em <code>http://localhost:3001</code>.
+            {initError}
           </div>
         ) : (
           <>
@@ -287,6 +314,7 @@ export function App() {
                 onChangeTargetDpi={setTargetDpi}
                 onChangeFov={setFov}
                 onSwapGames={handleSwapGames}
+                onApplyProPreset={handleApplyProPreset}
                 onLaunchArena={() => setActiveTab('arena')}
                 onSaveProfile={handleSaveProfile}
               />
@@ -312,6 +340,8 @@ export function App() {
               </Suspense>
             )}
 
+            {activeTab === 'viplab' && <VipLab />}
+
             {activeTab === 'profiles' && (
               <ProfilesLeaderboard
                 games={games}
@@ -330,7 +360,7 @@ export function App() {
       </main>
 
       <footer className="footer">
-        <span>ArcSight · Precisão 1:1 via Three.js + Pointer Lock API + Web Audio</span>
+        <span>ArcSight VIP Edition · Precisão 1:1 via Three.js + Pointer Lock API + Web Audio</span>
         <a href="https://github.com/dlopes02/arcsight" target="_blank" rel="noreferrer">
           GitHub · dlopes02/arcsight
         </a>

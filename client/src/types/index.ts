@@ -1,4 +1,6 @@
-export type TrainingMode = 'gridshot' | 'tracking' | 'micro';
+export type TrainingMode = 'gridshot' | 'tracking' | 'micro' | 'reflex';
+export type ArenaTheme = 'cyber' | 'tactical' | 'crimson';
+export type TargetSizePreset = 'small' | 'normal' | 'large';
 
 export interface GameDefinition {
   id: string;
@@ -33,6 +35,20 @@ export interface CrosshairConfig {
   thickness: number;
   gap: number;
   dot: boolean;
+  outline?: boolean;
+  tStyle?: boolean;
+}
+
+export interface ProPlayerPreset {
+  id: string;
+  player: string;
+  team: string;
+  role: string;
+  gameId: string;
+  dpi: number;
+  sens: number;
+  cm360: number;
+  crosshair: CrosshairConfig;
 }
 
 export interface SetupProfile {
@@ -75,6 +91,8 @@ export interface ArenaHudStats {
   shots: number;
   accuracy: number;
   avgReactionMs: number;
+  streak: number;
+  bestStreak: number;
   isLocked: boolean;
   hitFlashId: number;
 }

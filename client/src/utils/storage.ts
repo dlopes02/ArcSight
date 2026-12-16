@@ -1,4 +1,9 @@
-import type { CrosshairConfig, TrainingMode } from '../types';
+import type {
+  ArenaTheme,
+  CrosshairConfig,
+  TargetSizePreset,
+  TrainingMode
+} from '../types';
 import type { WeaponProfile } from '../engine/sound';
 
 const APP_SETTINGS_KEY = 'arcsight:settings:v1';
@@ -20,6 +25,9 @@ export interface CachedArenaSettings {
   weapon: WeaponProfile;
   sfxOn: boolean;
   playerName: string;
+  durationSec: number;
+  targetSize: TargetSizePreset;
+  theme: ArenaTheme;
 }
 
 export const DEFAULT_APP_SETTINGS: CachedAppSettings = {
@@ -34,7 +42,9 @@ export const DEFAULT_APP_SETTINGS: CachedAppSettings = {
     size: 6,
     thickness: 2,
     gap: 3,
-    dot: true
+    dot: true,
+    outline: true,
+    tStyle: false
   },
   ambientOn: true
 };
@@ -43,7 +53,10 @@ export const DEFAULT_ARENA_SETTINGS: CachedArenaSettings = {
   mode: 'gridshot',
   weapon: 'silenced',
   sfxOn: true,
-  playerName: 'Player'
+  playerName: 'Player',
+  durationSec: 30,
+  targetSize: 'normal',
+  theme: 'cyber'
 };
 
 export function loadAppSettings(): CachedAppSettings {
@@ -98,7 +111,15 @@ export function loadAppSettings(): CachedAppSettings {
         dot:
           typeof parsed.crosshair?.dot === 'boolean'
             ? parsed.crosshair.dot
-            : DEFAULT_APP_SETTINGS.crosshair.dot
+            : DEFAULT_APP_SETTINGS.crosshair.dot,
+        outline:
+          typeof parsed.crosshair?.outline === 'boolean'
+            ? parsed.crosshair.outline
+            : DEFAULT_APP_SETTINGS.crosshair.outline,
+        tStyle:
+          typeof parsed.crosshair?.tStyle === 'boolean'
+            ? parsed.crosshair.tStyle
+            : DEFAULT_APP_SETTINGS.crosshair.tStyle
       },
       ambientOn:
         typeof parsed.ambientOn === 'boolean'
@@ -126,8 +147,11 @@ export function loadArenaSettings(): CachedArenaSettings {
     if (!raw) return DEFAULT_ARENA_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<CachedArenaSettings>;
 
-    const validModes: TrainingMode[] = ['gridshot', 'tracking', 'micro'];
+    const validModes: TrainingMode[] = ['gridshot', 'tracking', 'micro', 'reflex'];
     const validWeapons: WeaponProfile[] = ['silenced', 'rifle', 'heavy'];
+    const validDurations = [15, 30, 60];
+    const validSizes: TargetSizePreset[] = ['small', 'normal', 'large'];
+    const validThemes: ArenaTheme[] = ['cyber', 'tactical', 'crimson'];
 
     return {
       mode:
@@ -143,7 +167,19 @@ export function loadArenaSettings(): CachedArenaSettings {
       playerName:
         typeof parsed.playerName === 'string' && parsed.playerName.length <= 32
           ? parsed.playerName
-          : DEFAULT_ARENA_SETTINGS.playerName
+          : DEFAULT_ARENA_SETTINGS.playerName,
+      durationSec:
+        typeof parsed.durationSec === 'number' && validDurations.includes(parsed.durationSec)
+          ? parsed.durationSec
+          : DEFAULT_ARENA_SETTINGS.durationSec,
+      targetSize:
+        parsed.targetSize && validSizes.includes(parsed.targetSize)
+          ? parsed.targetSize
+          : DEFAULT_ARENA_SETTINGS.targetSize,
+      theme:
+        parsed.theme && validThemes.includes(parsed.theme)
+          ? parsed.theme
+          : DEFAULT_ARENA_SETTINGS.theme
     };
   } catch {
     return DEFAULT_ARENA_SETTINGS;

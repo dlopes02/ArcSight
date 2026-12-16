@@ -9,17 +9,23 @@ import {
   AlertTriangle,
   Maximize2,
   Minimize2,
-  Crosshair
+  Crosshair,
+  Share2,
+  Check,
+  Flame
 } from 'lucide-react';
 import { AimArenaEngine } from '../engine/AimArenaEngine';
 import { soundEngine, type WeaponProfile } from '../engine/sound';
+import { CROSSHAIR_PRESETS } from '../domain/proPresets';
 import { loadArenaSettings, saveArenaSettings } from '../utils/storage';
 import { CrosshairOverlay } from './CrosshairOverlay';
 import type {
   ArenaHudStats,
+  ArenaTheme,
   ConvertResult,
   CrosshairConfig,
   GameDefinition,
+  TargetSizePreset,
   TrainingMode
 } from '../types';
 
@@ -47,9 +53,10 @@ interface Arena3DProps {
 }
 
 const MODES: Array<{ id: TrainingMode; label: string; desc: string }> = [
-  { id: 'gridshot', label: 'Gridshot', desc: 'Flicking rápido em 3 alvos' },
-  { id: 'tracking', label: 'Tracking', desc: 'Rastreamento contínuo 3D' },
-  { id: 'micro', label: 'Micro-Adjust', desc: 'Alvos menores de precisão' }
+  { id: 'gridshot', label: 'Gridshot', desc: 'Flicking rápido 3 alvos' },
+  { id: 'tracking', label: 'Tracking', desc: 'Rastreamento contínuo' },
+  { id: 'micro', label: 'Micro-Adjust', desc: 'Precisão longa distância' },
+  { id: 'reflex', label: 'Reflex VIP', desc: 'One-tap antes de sumir' }
 ];
 
 const WEAPON_PROFILES: Array<{ id: WeaponProfile; label: string; sub: string }> = [
@@ -58,7 +65,38 @@ const WEAPON_PROFILES: Array<{ id: WeaponProfile; label: string; sub: string }> 
   { id: 'heavy', label: 'Sheriff / AWP', sub: 'Calibre pesado' }
 ];
 
+const THEMES: Array<{ id: ArenaTheme; label: string }> = [
+  { id: 'cyber', label: 'Cyber Neon' },
+  { id: 'tactical', label: 'Valorant Range' },
+  { id: 'crimson', label: 'Crimson Red' }
+];
+
+const TARGET_SIZES: Array<{ id: TargetSizePreset; label: string }> = [
+  { id: 'small', label: 'Pro (1.2x pts)' },
+  { id: 'normal', label: 'Padrão' },
+  { id: 'large', label: 'Warmup' }
+];
+
+const DURATIONS = [15, 30, 60];
+
 const CROSSHAIR_COLORS = ['#00f5d4', '#ff4655', '#facc15', '#ffffff', '#a855f7', '#22c55e'];
+
+function computeMatchRank(score: number, durationSec: number, accuracy: number) {
+  const normalized = (score / Math.max(durationSec, 15)) * 30;
+  if (normalized >= 58000 && accuracy >= 88) {
+    return { tier: 'S+', title: 'RADIANT / GLOBAL', cls: 'rank-splus' };
+  }
+  if (normalized >= 44000 && accuracy >= 82) {
+    return { tier: 'S', title: 'IMMORTAL', cls: 'rank-s' };
+  }
+  if (normalized >= 30000) {
+    return { tier: 'A', title: 'DIAMOND', cls: 'rank-a' };
+  }
+  if (normalized >= 18000) {
+    return { tier: 'B', title: 'PLATINUM', cls: 'rank-b' };
+  }
+  return { tier: 'C', title: 'WARMUP', cls: 'rank-c' };
+}
 
 export function Arena3D({
   targetGame,
@@ -77,30 +115,39 @@ export function Arena3D({
   const [mode, setMode] = useState<TrainingMode>(initialArena.mode);
   const [soundOn, setSoundOn] = useState(initialArena.sfxOn);
   const [weapon, setWeapon] = useState<WeaponProfile>(initialArena.weapon);
+  const [durationSec, setDurationSec] = useState<number>(initialArena.durationSec);
+  const [targetSize, setTargetSize] = useState<TargetSizePreset>(initialArena.targetSize);
+  const [theme, setTheme] = useState<ArenaTheme>(initialArena.theme);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [playerName, setPlayerName] = useState(initialArena.playerName);
+  const [savingScore, setSavingScore] = useState(false);
+  const [scoreSaved, setScoreSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [discordCopied, setDiscordCopied] = useState(false);
 
   useEffect(() => {
     saveArenaSettings({
       mode,
       weapon,
       sfxOn: soundOn,
-      playerName
+      playerName,
+      durationSec,
+      targetSize,
+      theme
     });
-  }, [mode, weapon, soundOn, playerName]);
-  const [savingScore, setSavingScore] = useState(false);
-  const [scoreSaved, setScoreSaved] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  }, [mode, weapon, soundOn, playerName, durationSec, targetSize, theme]);
 
   const [hud, setHud] = useState<ArenaHudStats>({
     state: 'idle',
     score: 0,
-    timeLeft: 30,
+    timeLeft: initialArena.durationSec,
     hits: 0,
     shots: 0,
     accuracy: 100,
     avgReactionMs: 0,
+    streak: 0,
+    bestStreak: 0,
     isLocked: false,
     hitFlashId: 0
   });
@@ -119,7 +166,9 @@ export function Arena3D({
       mode,
       degreesPerCount,
       fov,
-      durationSec: 30,
+      durationSec,
+      targetSize,
+      theme,
       onHudUpdate: (stats) => setHud(stats)
     });
     engineRef.current = engine;
@@ -128,15 +177,22 @@ export function Arena3D({
       engine.dispose();
       engineRef.current = null;
     };
-    // Initialize once on mount; live updates flow through updateConfig
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    engineRef.current?.updateConfig({ mode, degreesPerCount, fov });
+    engineRef.current?.updateConfig({
+      mode,
+      degreesPerCount,
+      fov,
+      durationSec,
+      targetSize,
+      theme
+    });
     setScoreSaved(false);
     setSaveError(null);
-  }, [mode, degreesPerCount, fov]);
+    setDiscordCopied(false);
+  }, [mode, degreesPerCount, fov, durationSec, targetSize, theme]);
 
   const toggleFullscreen = useCallback(async () => {
     const shell = viewportShellRef.current;
@@ -191,12 +247,14 @@ export function Arena3D({
   const handleStart = () => {
     setScoreSaved(false);
     setSaveError(null);
+    setDiscordCopied(false);
     engineRef.current?.startOrResume();
   };
 
   const handleStartFullscreen = async () => {
     setScoreSaved(false);
     setSaveError(null);
+    setDiscordCopied(false);
     if (viewportShellRef.current && !document.fullscreenElement) {
       try {
         await viewportShellRef.current.requestFullscreen();
@@ -210,7 +268,33 @@ export function Arena3D({
   const handleReset = () => {
     setScoreSaved(false);
     setSaveError(null);
+    setDiscordCopied(false);
     engineRef.current?.resetSession();
+  };
+
+  const rank = computeMatchRank(hud.score, durationSec, hud.accuracy);
+  const kps = (hud.hits / Math.max(durationSec, 1)).toFixed(2);
+
+  const handleCopyDiscordShare = async () => {
+    const shareUrl =
+      typeof window !== 'undefined' && window.location.href.startsWith('http')
+        ? window.location.href
+        : 'https://dlopes02.github.io/arcsight/';
+    const text = [
+      `🎯 **ARCSIGHT VIP — [${rank.tier} ${rank.title}]**`,
+      `🕹️ Modo: **${mode.toUpperCase()}** (${durationSec}s) | Score: **${hud.score.toLocaleString('pt-PT')} pts**`,
+      `🔥 Precisão: **${hud.accuracy.toFixed(1)}%** | Reação: **${hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : 'N/A'}** | Streak: **${hud.bestStreak}x** (${kps} alvos/s)`,
+      `⚙️ Setup: **${targetGame?.shortName ?? 'FPS'}** · Sens **${conversion?.targetSensitivity ?? '—'}** (${conversion?.targetDpi ?? 800} DPI · ${conversion?.cmPer360 ?? '—'} cm/360°)`,
+      `🔗 Tenta bater o meu recorde: ${shareUrl}`
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setDiscordCopied(true);
+      window.setTimeout(() => setDiscordCopied(false), 2400);
+    } catch {
+      // ignore
+    }
   };
 
   const handleSubmitScore = async (e: React.FormEvent) => {
@@ -231,7 +315,7 @@ export function Arena3D({
         avgReactionMs: hud.avgReactionMs,
         hits: hud.hits,
         shots: hud.shots,
-        durationSec: 30
+        durationSec
       });
       setScoreSaved(true);
       onSessionSaved();
@@ -245,7 +329,7 @@ export function Arena3D({
   return (
     <section className="arena-layout" aria-label="Simulador 3D FPS ArcSight">
       <div className="arena-main">
-        {/* Top bar */}
+        {/* Top bar: modes + actions */}
         <div className="arena-toolbar">
           <div className="mode-tabs" role="tablist" aria-label="Modos de treino 3D">
             {MODES.map((m) => (
@@ -296,11 +380,56 @@ export function Arena3D({
           </div>
         </div>
 
+        {/* VIP Sub-bar: Duration, Target Size, and 3D Arena Theme */}
+        <div className="arena-vip-bar">
+          <div className="vip-control-group">
+            <span>TEMPO:</span>
+            {DURATIONS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`chip ${durationSec === d ? 'chip-active' : ''}`}
+                onClick={() => setDurationSec(d)}
+              >
+                {d}s
+              </button>
+            ))}
+          </div>
+
+          <div className="vip-control-group">
+            <span>ALVOS:</span>
+            {TARGET_SIZES.map((sz) => (
+              <button
+                key={sz.id}
+                type="button"
+                className={`chip ${targetSize === sz.id ? 'chip-active' : ''}`}
+                onClick={() => setTargetSize(sz.id)}
+              >
+                {sz.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="vip-control-group">
+            <span>MAPA 3D:</span>
+            {THEMES.map((th) => (
+              <button
+                key={th.id}
+                type="button"
+                className={`chip ${theme === th.id ? 'chip-active' : ''}`}
+                onClick={() => setTheme(th.id)}
+              >
+                {th.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {isTouchDevice && (
           <div className="alert-warn">
             <AlertTriangle size={16} />
-            A Arena 3D usa <strong>Pointer Lock API</strong> e foi projetada para mouse em desktop.
-            No celular, você pode usar o Conversor e conferir o Ranking normalmente!
+            A Arena 3D usa <strong>Pointer Lock API</strong> e foi projetada para rato em desktop.
+            No telemóvel, podes usar o Conversor, o Teste de Reflexo e o Ranking!
           </div>
         )}
 
@@ -308,7 +437,6 @@ export function Arena3D({
         <div ref={viewportShellRef} className="viewport-shell">
           <div ref={mountRef} className="three-canvas-host" />
 
-          {/* Floating Fullscreen Toggle inside Viewport */}
           {!hud.isLocked && (
             <button
               type="button"
@@ -339,16 +467,22 @@ export function Arena3D({
               <span>REAÇÃO</span>
               <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : '—'}</strong>
             </div>
+            {hud.streak >= 3 && (
+              <div className="hud-pill hud-streak">
+                <span>STREAK</span>
+                <strong>
+                  <Flame size={13} /> {hud.streak}x
+                </strong>
+              </div>
+            )}
           </div>
 
-          {/* Setup badge */}
           <div className="hud-setup-chip">
             {targetGame?.shortName ?? 'FPS'} · Sens{' '}
             <strong>{conversion?.targetSensitivity ?? '—'}</strong> ·{' '}
             <strong>{conversion?.cmPer360 ?? '—'} cm/360°</strong> · FOV {fov}°
           </div>
 
-          {/* Crosshair */}
           {hud.state !== 'finished' && (
             <CrosshairOverlay config={crosshair} hitFlashId={hud.hitFlashId} />
           )}
@@ -358,7 +492,7 @@ export function Arena3D({
             <div className="arena-overlay">
               <div className="overlay-card">
                 <span className="eyebrow">
-                  {hud.state === 'paused' ? 'SESSÃO PAUSADA (ESC)' : 'ARENA 3D PRONTA'}
+                  {hud.state === 'paused' ? 'SESSÃO PAUSADA (ESC)' : 'ARENA 3D VIP PRONTA'}
                 </span>
                 <h3>
                   {hud.state === 'paused'
@@ -367,8 +501,10 @@ export function Arena3D({
                 </h3>
                 <p>
                   {mode === 'tracking'
-                    ? 'Mantenha a mira sobre a esfera em movimento. Pressione F para alternar Tela Cheia.'
-                    : 'Atire nos alvos o mais rápido possível. Pressione ESC para pausar ou F para Tela Cheia.'}
+                    ? 'Mantém a mira sobre a esfera em movimento. Pressiona F para Tela Cheia.'
+                    : mode === 'reflex'
+                      ? 'Modo VIP One-Tap: acerta o alvo antes de desaparecer (1.15s) para manter o Combo Streak!'
+                      : 'Atira nos alvos o mais rápido possível. Pressiona ESC para pausar ou F para Tela Cheia.'}
                 </p>
                 <div className="overlay-btn-group">
                   <button type="button" className="btn-primary btn-lg" onClick={handleStart}>
@@ -394,24 +530,40 @@ export function Arena3D({
           {hud.state === 'finished' && (
             <div className="arena-overlay">
               <div className="overlay-card summary-card">
-                <span className="eyebrow">RODADA CONCLUÍDA</span>
+                <div className={`rank-badge ${rank.cls}`}>
+                  <strong>{rank.tier}</strong>
+                  <span>{rank.title}</span>
+                </div>
                 <h3>{hud.score.toLocaleString('pt-BR')} pts</h3>
-                <div className="summary-stats">
-                  <div>
-                    <span>Acertos</span>
-                    <strong>
-                      {hud.hits}/{hud.shots}
-                    </strong>
-                  </div>
+                <div className="summary-stats summary-stats-4">
                   <div>
                     <span>Precisão</span>
                     <strong>{hud.accuracy.toFixed(1)}%</strong>
                   </div>
                   <div>
-                    <span>Reação Média</span>
-                    <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs} ms` : '—'}</strong>
+                    <span>Reação</span>
+                    <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : '—'}</strong>
+                  </div>
+                  <div>
+                    <span>Max Streak</span>
+                    <strong>{hud.bestStreak}x</strong>
+                  </div>
+                  <div>
+                    <span>Ritmo</span>
+                    <strong>{kps}/s</strong>
                   </div>
                 </div>
+
+                <button
+                  type="button"
+                  className="btn-discord"
+                  onClick={() => void handleCopyDiscordShare()}
+                >
+                  {discordCopied ? <Check size={16} /> : <Share2 size={16} />}
+                  {discordCopied
+                    ? 'Copiado! Faz Ctrl+V no Discord!'
+                    : 'Copiar Cartão de Placar para o Discord'}
+                </button>
 
                 {!scoreSaved ? (
                   <form className="save-score-form" onSubmit={handleSubmitScore}>
@@ -419,17 +571,17 @@ export function Arena3D({
                       type="text"
                       value={playerName}
                       onChange={(e) => setPlayerName(e.target.value)}
-                      placeholder="Seu nick gamer"
+                      placeholder="Teu nick gamer"
                       maxLength={32}
-                      aria-label="Seu nick para o ranking"
+                      aria-label="Teu nick para o ranking"
                     />
                     <button type="submit" className="btn-primary" disabled={savingScore}>
                       <Trophy size={16} />
-                      {savingScore ? 'Enviando...' : 'Salvar no Ranking'}
+                      {savingScore ? 'Salvando...' : 'Salvar Top 10'}
                     </button>
                   </form>
                 ) : (
-                  <p className="save-feedback">Pontuação registrada no Ranking!</p>
+                  <p className="save-feedback">Pontuação gravada no Ranking!</p>
                 )}
                 {saveError && <p className="alert-error">{saveError}</p>}
 
@@ -455,8 +607,8 @@ export function Arena3D({
         </div>
       </div>
 
-      {/* Right sidebar: Weapon Audio + Crosshair customizer */}
-      <aside className="card crosshair-panel" aria-label="Armamento e Customizador de Mira">
+      {/* Right sidebar: Weapon Audio + VIP Crosshair Studio */}
+      <aside className="card crosshair-panel" aria-label="Armamento e Estúdio de Mira VIP">
         <div className="card-header">
           <div>
             <span className="eyebrow">ÁUDIO BALÍSTICO</span>
@@ -486,15 +638,28 @@ export function Arena3D({
 
         <div className="card-header">
           <div>
-            <span className="eyebrow">HUD TÁTICO</span>
+            <span className="eyebrow">HUD TÁTICO VIP</span>
             <h3>
-              <Sliders size={16} /> Mira (Crosshair)
+              <Sliders size={16} /> Estúdio de Mira
             </h3>
           </div>
         </div>
 
         <div className="crosshair-preview-box">
           <CrosshairOverlay config={crosshair} hitFlashId={0} />
+        </div>
+
+        <div className="chip-row">
+          {CROSSHAIR_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="chip"
+              onClick={() => onChangeCrosshair(preset.config)}
+            >
+              {preset.name}
+            </button>
+          ))}
         </div>
 
         <div className="field">
@@ -517,7 +682,7 @@ export function Arena3D({
           <span>Tamanho ({crosshair.size}px)</span>
           <input
             type="range"
-            min={2}
+            min={0}
             max={20}
             value={crosshair.size}
             onChange={(e) => onChangeCrosshair({ ...crosshair, size: Number(e.target.value) })}
@@ -548,14 +713,32 @@ export function Arena3D({
           />
         </label>
 
-        <label className="checkbox-field">
-          <input
-            type="checkbox"
-            checked={crosshair.dot}
-            onChange={(e) => onChangeCrosshair({ ...crosshair, dot: e.target.checked })}
-          />
-          <span>Exibir ponto central</span>
-        </label>
+        <div className="checkbox-stack">
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={crosshair.dot}
+              onChange={(e) => onChangeCrosshair({ ...crosshair, dot: e.target.checked })}
+            />
+            <span>Ponto central</span>
+          </label>
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={crosshair.outline ?? true}
+              onChange={(e) => onChangeCrosshair({ ...crosshair, outline: e.target.checked })}
+            />
+            <span>Contorno preto (Outline)</span>
+          </label>
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={crosshair.tStyle ?? false}
+              onChange={(e) => onChangeCrosshair({ ...crosshair, tStyle: e.target.checked })}
+            />
+            <span>Mira em T (T-Style)</span>
+          </label>
+        </div>
       </aside>
     </section>
   );

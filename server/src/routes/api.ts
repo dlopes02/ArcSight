@@ -33,7 +33,7 @@ const createProfileSchema = z.object({
   crosshair: crosshairSchema.optional()
 });
 
-const modeSchema = z.enum(['gridshot', 'tracking', 'micro']);
+const modeSchema = z.enum(['gridshot', 'tracking', 'micro', 'reflex']);
 
 const createSessionSchema = z.object({
   playerName: z.string().trim().min(1).max(32).default('Guest'),

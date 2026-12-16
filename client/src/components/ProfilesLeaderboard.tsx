@@ -94,14 +94,20 @@ export function ProfilesLeaderboard({
             </h2>
           </div>
           <div className="chip-row">
-            {(['gridshot', 'tracking', 'micro'] as TrainingMode[]).map((m) => (
+            {(['gridshot', 'tracking', 'micro', 'reflex'] as TrainingMode[]).map((m) => (
               <button
                 key={m}
                 type="button"
                 className={`chip ${leaderboardMode === m ? 'chip-active' : ''}`}
                 onClick={() => onChangeLeaderboardMode(m)}
               >
-                {m === 'gridshot' ? 'Gridshot' : m === 'tracking' ? 'Tracking' : 'Micro'}
+                {m === 'gridshot'
+                  ? 'Gridshot'
+                  : m === 'tracking'
+                    ? 'Tracking'
+                    : m === 'micro'
+                      ? 'Micro'
+                      : 'Reflex VIP'}
               </button>
             ))}
           </div>

@@ -12,61 +12,75 @@ export function CrosshairOverlay({ config, hitFlashId }: CrosshairOverlayProps) 
   useEffect(() => {
     if (hitFlashId === 0) return;
     setFlashing(true);
-    const timer = window.setTimeout(() => setFlashing(false), 90);
+    const timer = window.setTimeout(() => setFlashing(false), 95);
     return () => window.clearTimeout(timer);
   }, [hitFlashId]);
 
-  const { color, size, thickness, gap, dot } = config;
+  const { color, size, thickness, gap, dot, outline = true, tStyle = false } = config;
+  const armShadow = outline ? '0 0 0 1px rgba(0, 0, 0, 0.88)' : 'none';
 
   return (
     <div className="crosshair-overlay" aria-hidden="true">
-      {/* Top */}
-      <span
-        className="crosshair-arm"
-        style={{
-          width: `${thickness}px`,
-          height: `${size}px`,
-          backgroundColor: color,
-          transform: `translate(-50%, calc(-100% - ${gap}px))`
-        }}
-      />
+      {/* Top (hidden in T-Style) */}
+      {size > 0 && !tStyle && (
+        <span
+          className="crosshair-arm"
+          style={{
+            width: `${thickness}px`,
+            height: `${size}px`,
+            backgroundColor: color,
+            boxShadow: armShadow,
+            transform: `translate(-50%, calc(-100% - ${gap}px))`
+          }}
+        />
+      )}
       {/* Bottom */}
-      <span
-        className="crosshair-arm"
-        style={{
-          width: `${thickness}px`,
-          height: `${size}px`,
-          backgroundColor: color,
-          transform: `translate(-50%, ${gap}px)`
-        }}
-      />
+      {size > 0 && (
+        <span
+          className="crosshair-arm"
+          style={{
+            width: `${thickness}px`,
+            height: `${size}px`,
+            backgroundColor: color,
+            boxShadow: armShadow,
+            transform: `translate(-50%, ${gap}px)`
+          }}
+        />
+      )}
       {/* Left */}
-      <span
-        className="crosshair-arm"
-        style={{
-          width: `${size}px`,
-          height: `${thickness}px`,
-          backgroundColor: color,
-          transform: `translate(calc(-100% - ${gap}px), -50%)`
-        }}
-      />
+      {size > 0 && (
+        <span
+          className="crosshair-arm"
+          style={{
+            width: `${size}px`,
+            height: `${thickness}px`,
+            backgroundColor: color,
+            boxShadow: armShadow,
+            transform: `translate(calc(-100% - ${gap}px), -50%)`
+          }}
+        />
+      )}
       {/* Right */}
-      <span
-        className="crosshair-arm"
-        style={{
-          width: `${size}px`,
-          height: `${thickness}px`,
-          backgroundColor: color,
-          transform: `translate(${gap}px, -50%)`
-        }}
-      />
+      {size > 0 && (
+        <span
+          className="crosshair-arm"
+          style={{
+            width: `${size}px`,
+            height: `${thickness}px`,
+            backgroundColor: color,
+            boxShadow: armShadow,
+            transform: `translate(${gap}px, -50%)`
+          }}
+        />
+      )}
       {dot && (
         <span
           className="crosshair-dot"
           style={{
             width: `${Math.max(thickness, 2)}px`,
             height: `${Math.max(thickness, 2)}px`,
-            backgroundColor: color
+            backgroundColor: color,
+            boxShadow: armShadow
           }}
         />
       )}

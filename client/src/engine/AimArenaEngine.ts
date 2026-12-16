@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import type { ArenaHudStats, TrainingMode } from '../types';
+import type {
+  ArenaHudStats,
+  ArenaTheme,
+  TargetSizePreset,
+  TrainingMode
+} from '../types';
 import { soundEngine } from './sound';
 
 export interface ArenaEngineConfig {
@@ -7,6 +12,8 @@ export interface ArenaEngineConfig {
   degreesPerCount: number;
   fov: number;
   durationSec: number;
+  targetSize: TargetSizePreset;
+  theme: ArenaTheme;
   onHudUpdate: (stats: ArenaHudStats) => void;
 }
 
@@ -14,6 +21,7 @@ interface TargetItem {
   mesh: THREE.Mesh;
   gridIndex: number;
   spawnedAt: number;
+  expiresAt?: number;
 }
 
 interface BurstParticle {
@@ -24,6 +32,45 @@ interface BurstParticle {
 
 const DEG_TO_RAD = Math.PI / 180;
 const MAX_PITCH = 85 * DEG_TO_RAD;
+
+const SIZE_SCALE: Record<TargetSizePreset, number> = {
+  small: 0.72,
+  normal: 1.0,
+  large: 1.28
+};
+
+const THEME_PALETTES: Record<
+  ArenaTheme,
+  {
+    bg: number;
+    wall: number;
+    target: number;
+    targetEmissive: number;
+    accent: number;
+  }
+> = {
+  cyber: {
+    bg: 0x070b14,
+    wall: 0x0d1424,
+    target: 0x00f5d4,
+    targetEmissive: 0x00a896,
+    accent: 0xff4655
+  },
+  tactical: {
+    bg: 0x0c1117,
+    wall: 0x161f2c,
+    target: 0xfacc15,
+    targetEmissive: 0xca8a04,
+    accent: 0x38bdf8
+  },
+  crimson: {
+    bg: 0x0f070c,
+    wall: 0x1c0d16,
+    target: 0xff4655,
+    targetEmissive: 0xbe123c,
+    accent: 0xf59e0b
+  }
+};
 
 export class AimArenaEngine {
   private container: HTMLElement;
@@ -43,12 +90,15 @@ export class AimArenaEngine {
   private trackingTarget: THREE.Mesh | null = null;
   private trackingTime = 0;
   private trackingSampleAccum = 0;
+  private reflexCooldown = 0;
 
   private state: ArenaHudStats['state'] = 'idle';
   private score = 0;
   private timeLeft: number;
   private hits = 0;
   private shots = 0;
+  private streak = 0;
+  private bestStreak = 0;
   private reactionTimes: number[] = [];
   private hitFlashId = 0;
   private isLocked = false;
@@ -58,15 +108,26 @@ export class AimArenaEngine {
   private disposed = false;
   private resizeObserver: ResizeObserver | null = null;
 
+  private wallMaterial = new THREE.MeshStandardMaterial({
+    color: 0x0d1424,
+    roughness: 0.85,
+    metalness: 0.15
+  });
+  private bottomStripMat = new THREE.MeshBasicMaterial({ color: 0x00f5d4 });
+  private topStripMat = new THREE.MeshBasicMaterial({ color: 0xff4655 });
+  private rimLight: THREE.PointLight | null = null;
+  private accentLight: THREE.PointLight | null = null;
+
   private targetGeometryGrid = new THREE.SphereGeometry(0.62, 24, 24);
   private targetGeometryMicro = new THREE.SphereGeometry(0.32, 20, 20);
+  private targetGeometryReflex = new THREE.SphereGeometry(0.46, 22, 22);
   private targetGeometryTrack = new THREE.SphereGeometry(0.68, 28, 28);
   private particleGeometry = new THREE.SphereGeometry(0.08, 8, 8);
 
   private targetMaterial = new THREE.MeshStandardMaterial({
     color: 0x00f5d4,
     emissive: 0x00a896,
-    emissiveIntensity: 0.45,
+    emissiveIntensity: 0.48,
     roughness: 0.25,
     metalness: 0.2
   });
@@ -93,16 +154,25 @@ export class AimArenaEngine {
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 240);
 
-    this.camera = new THREE.PerspectiveCamera(this.verticalFovFromHorizontal(config.fov, width / height), width / height, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(
+      this.verticalFovFromHorizontal(config.fov, width / height),
+      width / height,
+      0.1,
+      100
+    );
     this.camera.position.set(0, 1.7, 0);
     this.camera.rotation.order = 'YXZ';
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.container.appendChild(this.renderer.domElement);
 
     this.buildArenaRoom();
+    this.applyTheme(config.theme);
     this.spawnInitialTargets();
     this.bindEvents();
     this.emitHud();
@@ -118,72 +188,87 @@ export class AimArenaEngine {
   }
 
   private buildArenaRoom(): void {
-    const ambient = new THREE.AmbientLight(0xdbeafe, 0.75);
+    const ambient = new THREE.AmbientLight(0xdbeafe, 0.78);
     this.scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
     keyLight.position.set(6, 12, 8);
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0x00f5d4, 1.6, 35);
-    rimLight.position.set(-8, 6, -12);
-    this.scene.add(rimLight);
+    this.rimLight = new THREE.PointLight(0x00f5d4, 1.6, 35);
+    this.rimLight.position.set(-8, 6, -12);
+    this.scene.add(this.rimLight);
 
-    const accentLight = new THREE.PointLight(0xff4655, 1.2, 35);
-    accentLight.position.set(8, 5, -14);
-    this.scene.add(accentLight);
+    this.accentLight = new THREE.PointLight(0xff4655, 1.2, 35);
+    this.accentLight.position.set(8, 5, -14);
+    this.scene.add(this.accentLight);
 
-    // Floor grid
     const floorGrid = new THREE.GridHelper(40, 40, 0x1e3a5f, 0x111c33);
     floorGrid.position.set(0, 0, -10);
     this.scene.add(floorGrid);
 
-    // Back tactical wall
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x0d1424,
-      roughness: 0.85,
-      metalness: 0.15
-    });
-    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 14), wallMat);
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 14), this.wallMaterial);
     backWall.position.set(0, 7, -18);
     this.scene.add(backWall);
 
-    // Side walls
-    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(36, 14), wallMat);
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(36, 14), this.wallMaterial);
     leftWall.rotation.y = Math.PI / 2;
     leftWall.position.set(-15, 7, -6);
     this.scene.add(leftWall);
 
-    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(36, 14), wallMat);
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(36, 14), this.wallMaterial);
     rightWall.rotation.y = -Math.PI / 2;
     rightWall.position.set(15, 7, -6);
     this.scene.add(rightWall);
 
-    // Neon horizon strip on back wall for visual depth
-    const neonStripMat = new THREE.MeshBasicMaterial({ color: 0x00f5d4 });
-    const bottomStrip = new THREE.Mesh(new THREE.BoxGeometry(28, 0.08, 0.08), neonStripMat);
+    const bottomStrip = new THREE.Mesh(new THREE.BoxGeometry(28, 0.08, 0.08), this.bottomStripMat);
     bottomStrip.position.set(0, 0.1, -17.9);
     this.scene.add(bottomStrip);
 
-    const topStrip = new THREE.Mesh(
-      new THREE.BoxGeometry(28, 0.06, 0.06),
-      new THREE.MeshBasicMaterial({ color: 0xff4655 })
-    );
+    const topStrip = new THREE.Mesh(new THREE.BoxGeometry(28, 0.06, 0.06), this.topStripMat);
     topStrip.position.set(0, 8.2, -17.9);
     this.scene.add(topStrip);
 
-    // Subtle shooting range frame
     const frameGrid = new THREE.GridHelper(16, 16, 0x1f2e4a, 0x121d33);
     frameGrid.rotation.x = Math.PI / 2;
     frameGrid.position.set(0, 4.2, -17.85);
     this.scene.add(frameGrid);
   }
 
-  public updateConfig(next: Partial<Pick<ArenaEngineConfig, 'mode' | 'degreesPerCount' | 'fov' | 'durationSec'>>): void {
+  private applyTheme(theme: ArenaTheme): void {
+    const p = THEME_PALETTES[theme] ?? THEME_PALETTES.cyber;
+    this.scene.background = new THREE.Color(p.bg);
+    this.scene.fog = new THREE.FogExp2(p.bg, 0.022);
+    this.wallMaterial.color.setHex(p.wall);
+    this.targetMaterial.color.setHex(p.target);
+    this.targetMaterial.emissive.setHex(p.targetEmissive);
+    this.particleMaterial.color.setHex(p.target);
+    this.bottomStripMat.color.setHex(p.target);
+    this.topStripMat.color.setHex(p.accent);
+    this.trackingActiveMaterial.color.setHex(p.accent);
+    this.trackingActiveMaterial.emissive.setHex(p.accent);
+    this.rimLight?.color.setHex(p.target);
+    this.accentLight?.color.setHex(p.accent);
+  }
+
+  public updateConfig(
+    next: Partial<
+      Pick<
+        ArenaEngineConfig,
+        'mode' | 'degreesPerCount' | 'fov' | 'durationSec' | 'targetSize' | 'theme'
+      >
+    >
+  ): void {
     const modeChanged = next.mode && next.mode !== this.config.mode;
     const durationChanged = next.durationSec && next.durationSec !== this.config.durationSec;
+    const sizeChanged = next.targetSize && next.targetSize !== this.config.targetSize;
+    const themeChanged = next.theme && next.theme !== this.config.theme;
 
     this.config = { ...this.config, ...next };
+
+    if (themeChanged && next.theme) {
+      this.applyTheme(next.theme);
+    }
 
     if (next.fov) {
       const aspect = this.container.clientWidth / Math.max(this.container.clientHeight, 1);
@@ -191,7 +276,7 @@ export class AimArenaEngine {
       this.camera.updateProjectionMatrix();
     }
 
-    if (modeChanged || durationChanged) {
+    if (modeChanged || durationChanged || sizeChanged) {
       this.resetSession();
     }
   }
@@ -211,12 +296,15 @@ export class AimArenaEngine {
     this.timeLeft = this.config.durationSec;
     this.hits = 0;
     this.shots = 0;
+    this.streak = 0;
+    this.bestStreak = 0;
     this.reactionTimes = [];
     this.yaw = 0;
     this.pitch = 0;
     this.camera.rotation.set(0, 0, 0);
     this.trackingTime = 0;
     this.trackingSampleAccum = 0;
+    this.reflexCooldown = 0;
     this.clearTargets();
     this.spawnInitialTargets();
     this.emitHud();
@@ -246,12 +334,12 @@ export class AimArenaEngine {
 
   private getGridPositions(): THREE.Vector3[] {
     const positions: THREE.Vector3[] = [];
-    const cols = 4;
+    const cols = this.config.mode === 'reflex' ? 5 : 4;
     const rows = 3;
     const isMicro = this.config.mode === 'micro';
-    const spacingX = isMicro ? 1.55 : 2.55;
-    const spacingY = isMicro ? 1.2 : 1.95;
-    const z = isMicro ? -15.5 : -12;
+    const spacingX = isMicro ? 1.55 : 2.45;
+    const spacingY = isMicro ? 1.2 : 1.9;
+    const z = isMicro ? -15.5 : this.config.mode === 'reflex' ? -13.5 : -12;
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -263,14 +351,25 @@ export class AimArenaEngine {
     return positions;
   }
 
+  private currentScale(): number {
+    return SIZE_SCALE[this.config.targetSize] ?? 1.0;
+  }
+
   private spawnInitialTargets(): void {
     this.clearTargets();
+    const scale = this.currentScale();
 
     if (this.config.mode === 'tracking') {
       const mesh = new THREE.Mesh(this.targetGeometryTrack, this.targetMaterial);
+      mesh.scale.setScalar(scale);
       mesh.position.set(0, 2.8, -11.5);
       this.scene.add(mesh);
       this.trackingTarget = mesh;
+      return;
+    }
+
+    if (this.config.mode === 'reflex') {
+      this.spawnReflexTarget();
       return;
     }
 
@@ -278,6 +377,27 @@ export class AimArenaEngine {
     for (let i = 0; i < 3; i++) {
       this.spawnGridTarget(used);
     }
+  }
+
+  private spawnReflexTarget(lastIndex = -1): void {
+    const grid = this.getGridPositions();
+    let chosen = Math.floor(Math.random() * grid.length);
+    if (chosen === lastIndex) {
+      chosen = (chosen + 1) % grid.length;
+    }
+
+    const mesh = new THREE.Mesh(this.targetGeometryReflex, this.targetMaterial);
+    mesh.scale.setScalar(this.currentScale());
+    mesh.position.copy(grid[chosen]);
+    this.scene.add(mesh);
+
+    const now = performance.now();
+    this.targets.push({
+      mesh,
+      gridIndex: chosen,
+      spawnedAt: now,
+      expiresAt: now + 1150
+    });
   }
 
   private spawnGridTarget(excludeIndices: Set<number>): void {
@@ -294,6 +414,7 @@ export class AimArenaEngine {
     const geom =
       this.config.mode === 'micro' ? this.targetGeometryMicro : this.targetGeometryGrid;
     const mesh = new THREE.Mesh(geom, this.targetMaterial);
+    mesh.scale.setScalar(this.currentScale());
     mesh.position.copy(grid[chosen]);
     this.scene.add(mesh);
 
@@ -323,8 +444,6 @@ export class AimArenaEngine {
 
   private handlePointerMove = (e: MouseEvent): void => {
     if (!this.isLocked || this.state !== 'playing') return;
-
-    // Guard against browser pointer lock jump spikes
     if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return;
 
     const radPerCount = this.config.degreesPerCount * DEG_TO_RAD;
@@ -364,21 +483,43 @@ export class AimArenaEngine {
         const reaction = Math.min(performance.now() - hitTarget.spawnedAt, 3000);
         this.reactionTimes.push(reaction);
         this.hits += 1;
+        this.streak += 1;
+        if (this.streak > this.bestStreak) this.bestStreak = this.streak;
         this.hitFlashId += 1;
 
-        const speedBonus = Math.max(0, Math.round((800 - reaction) * 0.6));
-        const modeMultiplier = this.config.mode === 'micro' ? 1.25 : 1;
-        this.score += Math.round((650 + speedBonus) * modeMultiplier);
+        const speedBonus = Math.max(0, Math.round((850 - reaction) * 0.65));
+        const modeMultiplier =
+          this.config.mode === 'reflex'
+            ? 1.35
+            : this.config.mode === 'micro'
+              ? 1.25
+              : 1.0;
+        const sizeMultiplier =
+          this.config.targetSize === 'small'
+            ? 1.2
+            : this.config.targetSize === 'large'
+              ? 0.85
+              : 1.0;
+        const comboBonus = 1 + Math.min(this.streak, 25) * 0.01;
+        this.score += Math.round((650 + speedBonus) * modeMultiplier * sizeMultiplier * comboBonus);
 
         this.spawnBurst(hitTarget.mesh.position);
         soundEngine.playHit();
 
+        const lastGridIdx = hitTarget.gridIndex;
         const exclude = new Set(this.targets.map((t) => t.gridIndex));
         this.scene.remove(hitTarget.mesh);
         this.targets.splice(idx, 1);
-        this.spawnGridTarget(exclude);
+
+        if (this.config.mode === 'reflex') {
+          this.reflexCooldown = 0.24;
+          void lastGridIdx;
+        } else {
+          this.spawnGridTarget(exclude);
+        }
       }
     } else {
+      this.streak = 0;
       this.score = Math.max(0, this.score - 120);
       soundEngine.playMiss();
     }
@@ -436,6 +577,8 @@ export class AimArenaEngine {
       shots: this.shots,
       accuracy,
       avgReactionMs,
+      streak: this.streak,
+      bestStreak: this.bestStreak,
       isLocked: this.isLocked,
       hitFlashId: this.hitFlashId
     });
@@ -448,7 +591,6 @@ export class AimArenaEngine {
     const dt = Math.min((now - this.lastFrameTime) / 1000, 0.05);
     this.lastFrameTime = now;
 
-    // Update hit particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;
@@ -464,9 +606,28 @@ export class AimArenaEngine {
     if (this.state === 'playing' && this.isLocked) {
       this.timeLeft -= dt;
 
+      // Reflex mode: expire unshot targets and spawn next after brief cooldown
+      if (this.config.mode === 'reflex') {
+        if (this.targets.length > 0) {
+          const active = this.targets[0];
+          if (active.expiresAt && now >= active.expiresAt) {
+            this.scene.remove(active.mesh);
+            this.targets = [];
+            this.streak = 0;
+            this.reflexCooldown = 0.25;
+          }
+        } else {
+          this.reflexCooldown -= dt;
+          if (this.reflexCooldown <= 0) {
+            this.spawnReflexTarget();
+          }
+        }
+      }
+
       if (this.config.mode === 'tracking' && this.trackingTarget) {
         this.trackingTime += dt;
-        const x = Math.sin(this.trackingTime * 1.45) * 4.4 + Math.cos(this.trackingTime * 0.7) * 1.2;
+        const x =
+          Math.sin(this.trackingTime * 1.45) * 4.4 + Math.cos(this.trackingTime * 0.7) * 1.2;
         const y = 3.0 + Math.sin(this.trackingTime * 2.1) * 1.25;
         const z = -11.5 + Math.cos(this.trackingTime * 0.9) * 1.6;
         this.trackingTarget.position.set(x, y, z);
@@ -479,11 +640,14 @@ export class AimArenaEngine {
           const hit = this.raycaster.intersectObject(this.trackingTarget, false).length > 0;
           if (hit) {
             this.hits += 1;
+            this.streak += 1;
+            if (this.streak > this.bestStreak) this.bestStreak = this.streak;
             this.score += 220;
             this.hitFlashId += 1;
             this.trackingTarget.material = this.trackingActiveMaterial;
             soundEngine.playTrackTick();
           } else {
+            this.streak = 0;
             this.trackingTarget.material = this.targetMaterial;
           }
         }
@@ -522,8 +686,12 @@ export class AimArenaEngine {
 
     this.targetGeometryGrid.dispose();
     this.targetGeometryMicro.dispose();
+    this.targetGeometryReflex.dispose();
     this.targetGeometryTrack.dispose();
     this.particleGeometry.dispose();
+    this.wallMaterial.dispose();
+    this.bottomStripMat.dispose();
+    this.topStripMat.dispose();
     this.targetMaterial.dispose();
     this.trackingActiveMaterial.dispose();
     this.particleMaterial.dispose();

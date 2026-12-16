@@ -250,6 +250,22 @@ const SEED_SESSIONS: AimSession[] = [
     shots: 61,
     durationSec: 30,
     createdAt: new Date().toISOString()
+  },
+  {
+    id: 5,
+    playerName: 'OneTapKing',
+    mode: 'reflex',
+    gameId: 'cs2',
+    dpi: 800,
+    sensitivity: 1.25,
+    cmPer360: 41.56,
+    score: 48700,
+    accuracy: 91.8,
+    avgReactionMs: 215,
+    hits: 45,
+    shots: 49,
+    durationSec: 30,
+    createdAt: new Date().toISOString()
   }
 ];
 

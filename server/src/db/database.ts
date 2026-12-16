@@ -20,7 +20,7 @@ export interface SetupProfileRow {
 export interface AimSessionRow {
   id: number;
   player_name: string;
-  mode: 'gridshot' | 'tracking' | 'micro';
+  mode: 'gridshot' | 'tracking' | 'micro' | 'reflex';
   game_id: string;
   dpi: number;
   sensitivity: number;
@@ -70,6 +70,43 @@ const MIGRATIONS: Array<{ id: number; name: string; sql: string }> = [
         duration_sec INTEGER NOT NULL DEFAULT 30,
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
+
+      CREATE INDEX IF NOT EXISTS idx_aim_sessions_mode_score
+        ON aim_sessions (mode, score DESC);
+    `
+  },
+  {
+    id: 2,
+    name: '002_reflex_mode',
+    sql: `
+      CREATE TABLE IF NOT EXISTS aim_sessions_v2 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        player_name TEXT NOT NULL DEFAULT 'Guest',
+        mode TEXT NOT NULL CHECK (mode IN ('gridshot', 'tracking', 'micro', 'reflex')),
+        game_id TEXT NOT NULL,
+        dpi INTEGER NOT NULL,
+        sensitivity REAL NOT NULL,
+        cm_per_360 REAL NOT NULL,
+        score INTEGER NOT NULL,
+        accuracy REAL NOT NULL,
+        avg_reaction_ms REAL NOT NULL,
+        hits INTEGER NOT NULL,
+        shots INTEGER NOT NULL,
+        duration_sec INTEGER NOT NULL DEFAULT 30,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      INSERT INTO aim_sessions_v2 (
+        id, player_name, mode, game_id, dpi, sensitivity, cm_per_360,
+        score, accuracy, avg_reaction_ms, hits, shots, duration_sec, created_at
+      )
+      SELECT
+        id, player_name, mode, game_id, dpi, sensitivity, cm_per_360,
+        score, accuracy, avg_reaction_ms, hits, shots, duration_sec, created_at
+      FROM aim_sessions;
+
+      DROP TABLE aim_sessions;
+      ALTER TABLE aim_sessions_v2 RENAME TO aim_sessions;
 
       CREATE INDEX IF NOT EXISTS idx_aim_sessions_mode_score
         ON aim_sessions (mode, score DESC);

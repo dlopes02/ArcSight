@@ -2,7 +2,7 @@
 title ArcSight - FPS Sensitivity Converter & 3D Aim Arena
 cd /d "%~dp0"
 echo ===================================================
-echo   Iniciando ArcSight...
+echo   A iniciar o ArcSight...
 echo   O navegador abrira automaticamente em 3 segundos.
 echo   (Deixe esta janela aberta enquanto estiver usando)
 echo ===================================================

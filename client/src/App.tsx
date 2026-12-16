@@ -331,8 +331,8 @@ export function App() {
 
       <footer className="footer">
         <span>ArcSight · Precisão 1:1 via Three.js + Pointer Lock API + Web Audio</span>
-        <a href="/api/docs" target="_blank" rel="noreferrer">
-          API OpenAPI Spec
+        <a href="https://github.com/dlopes02/arcsight" target="_blank" rel="noreferrer">
+          GitHub · dlopes02/arcsight
         </a>
       </footer>
     </div>

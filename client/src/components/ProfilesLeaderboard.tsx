@@ -1,4 +1,5 @@
 import { Trash2, Trophy, Download, Flame } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { AimSession, GameDefinition, SetupProfile, TrainingMode } from '../types';
 
 interface ProfilesLeaderboardProps {
@@ -24,26 +25,26 @@ export function ProfilesLeaderboard({
   onLoadProfile,
   onDeleteProfile
 }: ProfilesLeaderboardProps) {
+  const { language, t } = useLanguage();
   const gameName = (id: string) => games.find((g) => g.id === id)?.shortName ?? id.toUpperCase();
+  const numberLocale = language === 'en' ? 'en-US' : 'pt-PT';
 
   return (
-    <section className="profiles-grid" aria-label="Perfis Salvos e Ranking">
+    <section className="profiles-grid" aria-label={t.profiles.sectionAria}>
       {/* Saved Setups */}
       <div className="card">
         <div className="card-header">
           <div>
-            <span className="eyebrow">PRESETS DE SETUP</span>
-            <h2>Perfis Salvos</h2>
+            <span className="eyebrow">{t.profiles.savedEyebrow}</span>
+            <h2>{t.profiles.savedTitle}</h2>
           </div>
           <span className="count-pill">{profiles.length}</span>
         </div>
 
         {loadingProfiles ? (
-          <p className="muted-text">Carregando perfis...</p>
+          <p className="muted-text">{t.profiles.loadingProfiles}</p>
         ) : profiles.length === 0 ? (
-          <p className="muted-text">
-            Nenhum perfil salvo ainda. Salve uma conversão no Conversor para carregá-la com 1 clique.
-          </p>
+          <p className="muted-text">{t.profiles.emptyProfiles}</p>
         ) : (
           <div className="profile-list">
             {profiles.map((p) => (
@@ -67,13 +68,13 @@ export function ProfilesLeaderboard({
                     onClick={() => onLoadProfile(p)}
                   >
                     <Download size={14} />
-                    Carregar
+                    {t.profiles.loadBtn}
                   </button>
                   <button
                     type="button"
                     className="btn-danger-ghost btn-sm"
                     onClick={() => void onDeleteProfile(p.id)}
-                    aria-label={`Excluir perfil ${p.name}`}
+                    aria-label={t.profiles.deleteAria(p.name)}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -88,9 +89,9 @@ export function ProfilesLeaderboard({
       <div className="card">
         <div className="card-header">
           <div>
-            <span className="eyebrow">ARENA 3D TOP 10</span>
+            <span className="eyebrow">{t.profiles.leaderboardEyebrow}</span>
             <h2>
-              <Trophy size={18} /> Ranking Competitivo
+              <Trophy size={18} /> {t.profiles.leaderboardTitle}
             </h2>
           </div>
           <div className="chip-row">
@@ -101,32 +102,26 @@ export function ProfilesLeaderboard({
                 className={`chip ${leaderboardMode === m ? 'chip-active' : ''}`}
                 onClick={() => onChangeLeaderboardMode(m)}
               >
-                {m === 'gridshot'
-                  ? 'Gridshot'
-                  : m === 'tracking'
-                    ? 'Tracking'
-                    : m === 'micro'
-                      ? 'Micro'
-                      : 'Reflex VIP'}
+                {t.profiles.modeLabels[m]}
               </button>
             ))}
           </div>
         </div>
 
         {loadingLeaderboard ? (
-          <p className="muted-text">Carregando ranking...</p>
+          <p className="muted-text">{t.profiles.loadingLeaderboard}</p>
         ) : leaderboard.length === 0 ? (
-          <p className="muted-text">Nenhuma sessão registrada neste modo ainda.</p>
+          <p className="muted-text">{t.profiles.emptyLeaderboard}</p>
         ) : (
           <div className="table-wrap">
             <table className="leaderboard-table">
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Jogador</th>
-                  <th>Score</th>
-                  <th>Precisão</th>
-                  <th>Setup</th>
+                  <th>{t.profiles.colPlayer}</th>
+                  <th>{t.profiles.colScore}</th>
+                  <th>{t.profiles.colAccuracy}</th>
+                  <th>{t.profiles.colSetup}</th>
                 </tr>
               </thead>
               <tbody>
@@ -138,7 +133,7 @@ export function ProfilesLeaderboard({
                     <td>
                       <strong>{entry.playerName}</strong>
                     </td>
-                    <td className="mono accent">{entry.score.toLocaleString('pt-BR')}</td>
+                    <td className="mono accent">{entry.score.toLocaleString(numberLocale)}</td>
                     <td className="mono">{entry.accuracy.toFixed(1)}%</td>
                     <td className="mono muted">
                       {gameName(entry.gameId)} · {entry.cmPer360}cm

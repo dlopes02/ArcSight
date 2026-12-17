@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Zap, Activity, Monitor, Share2, Check, RotateCcw } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
+import type { Translations } from '../i18n/translations';
 import { soundEngine } from '../engine/sound';
 
 type ReflexState = 'idle' | 'waiting' | 'ready' | 'too-soon' | 'result';
 
-function getReflexRank(ms: number) {
-  if (ms < 165) return { label: 'RADIANT / PRO TIER', color: '#00f5d4' };
-  if (ms <= 190) return { label: 'IMMORTAL / ELITE', color: '#38bdf8' };
-  if (ms <= 220) return { label: 'DIAMOND / COMPETITIVO', color: '#facc15' };
-  return { label: 'PLATINUM / WARMUP', color: '#94a3b8' };
+function getReflexRank(ms: number, ranks: Translations['viplab']['ranks']) {
+  if (ms < 165) return { label: ranks.radiant, color: '#00f5d4' };
+  if (ms <= 190) return { label: ranks.immortal, color: '#38bdf8' };
+  if (ms <= 220) return { label: ranks.diamond, color: '#facc15' };
+  return { label: ranks.platinum, color: '#94a3b8' };
 }
 
 export function VipLab() {
+  const { t } = useLanguage();
   // 1. Monitor Refresh Rate (Hz)
   const [monitorHz, setMonitorHz] = useState<number | null>(null);
 
@@ -94,18 +97,19 @@ export function VipLab() {
 
   const handleShareReflexDiscord = async () => {
     if (!bestMs || !avgMs) return;
-    const rank = getReflexRank(avgMs);
+    const rank = getReflexRank(avgMs, t.viplab.ranks);
     const url =
       typeof window !== 'undefined' && window.location.href.startsWith('http')
         ? window.location.href
         : 'https://dlopes02.github.io/arcsight/';
-    const msg = [
-      `⚡ **ARCSIGHT VIP — TESTE DE REFLEXO**`,
-      `🏆 Tier: **${rank.label}**`,
-      `⏱️ Melhor Reflexo: **${bestMs} ms** | Média (${historyMs.length}x): **${avgMs} ms**`,
-      `🖥️ Monitor detetado: **${monitorHz ?? 60} Hz**`,
-      `🔗 Consegues reagir mais rápido? ${url}`
-    ].join('\n');
+    const msg = t.viplab.discordText({
+      rankLabel: rank.label,
+      bestMs,
+      count: historyMs.length,
+      avgMs,
+      monitorHz: monitorHz ?? 60,
+      url
+    });
 
     try {
       await navigator.clipboard.writeText(msg);
@@ -160,7 +164,7 @@ export function VipLab() {
   };
 
   return (
-    <section className="viplab-stack" aria-label="Laboratório VIP de Hardware e Reflexo">
+    <section className="viplab-stack" aria-label={t.viplab.sectionAria}>
       {/* Monitor Refresh Rate Banner */}
       <div className="card monitor-banner">
         <div className="monitor-info">
@@ -168,19 +172,17 @@ export function VipLab() {
             <Monitor size={22} />
           </div>
           <div>
-            <span className="eyebrow vip-eyebrow">DIAGNÓSTICO DE ECRÃ EM TEMPO REAL</span>
+            <span className="eyebrow vip-eyebrow">{t.viplab.monitorEyebrow}</span>
             <h3>
-              Taxa Atual do Monitor:{' '}
-              <span className="accent mono">{monitorHz ? `${monitorHz} Hz` : 'A medir...'}</span>
+              {t.viplab.monitorTitle}{' '}
+              <span className="accent mono">{monitorHz ? `${monitorHz} Hz` : t.viplab.measuring}</span>
             </h3>
             <p className="muted-text">
-              {monitorHz && monitorHz < 75
-                ? 'Dica Pro: O teu navegador está a correr a ~60Hz. Se tens monitor 144Hz/240Hz, verifica as Definições Avançadas de Ecrã do Windows!'
-                : 'Excelente! Taxa de atualização fluida ativa para baixa latência na Arena 3D.'}
+              {monitorHz && monitorHz < 75 ? t.viplab.monitorTipLow : t.viplab.monitorTipOk}
             </p>
           </div>
         </div>
-        <span className="vip-tag">HARDWARE LAB</span>
+        <span className="vip-tag">{t.viplab.hardwareTag}</span>
       </div>
 
       <div className="converter-grid">
@@ -189,9 +191,9 @@ export function VipLab() {
           <div className="card-header">
             <div>
               <span className="eyebrow vip-eyebrow">
-                <Zap size={13} /> TEMPO DE REAÇÃO COGNITIVA (MS)
+                <Zap size={13} /> {t.viplab.reflexEyebrow}
               </span>
-              <h2>Teste de Reflexo Puro</h2>
+              <h2>{t.viplab.reflexTitle}</h2>
             </div>
             {historyMs.length > 0 && (
               <button
@@ -203,7 +205,7 @@ export function VipLab() {
                   setReflexState('idle');
                 }}
               >
-                <RotateCcw size={14} /> Limpar
+                <RotateCcw size={14} /> {t.viplab.clearBtn}
               </button>
             )}
           </div>
@@ -216,50 +218,50 @@ export function VipLab() {
             {reflexState === 'idle' && (
               <>
                 <Zap size={32} />
-                <strong>Clica para Iniciar Teste de Reflexo</strong>
-                <span>Assim que a caixa ficar VERDE, clica o mais rápido possível!</span>
+                <strong>{t.viplab.reflexIdleTitle}</strong>
+                <span>{t.viplab.reflexIdleSub}</span>
               </>
             )}
             {reflexState === 'waiting' && (
               <>
-                <strong>AGUARDA O VERDE...</strong>
-                <span>Não cliques ainda!</span>
+                <strong>{t.viplab.reflexWaitTitle}</strong>
+                <span>{t.viplab.reflexWaitSub}</span>
               </>
             )}
             {reflexState === 'ready' && (
               <>
-                <strong>CLICA AGORA!</strong>
-                <span>DISPARA!</span>
+                <strong>{t.viplab.reflexReadyTitle}</strong>
+                <span>{t.viplab.reflexReadySub}</span>
               </>
             )}
             {reflexState === 'too-soon' && (
               <>
-                <strong>Disparaste cedo demais!</strong>
-                <span>Clica para tentar novamente.</span>
+                <strong>{t.viplab.reflexTooSoonTitle}</strong>
+                <span>{t.viplab.reflexTooSoonSub}</span>
               </>
             )}
             {reflexState === 'result' && lastMs !== null && (
               <>
                 <strong className="reflex-ms">{lastMs} ms</strong>
-                <span style={{ color: getReflexRank(lastMs).color, fontWeight: 700 }}>
-                  {getReflexRank(lastMs).label}
+                <span style={{ color: getReflexRank(lastMs, t.viplab.ranks).color, fontWeight: 700 }}>
+                  {getReflexRank(lastMs, t.viplab.ranks).label}
                 </span>
-                <small>Clica para fazer mais uma tentativa ({historyMs.length}/5)</small>
+                <small>{t.viplab.reflexAttemptSub(historyMs.length)}</small>
               </>
             )}
           </button>
 
           <div className="metrics-grid">
             <div className="metric-box">
-              <span className="metric-label">Melhor (PB)</span>
+              <span className="metric-label">{t.viplab.bestPb}</span>
               <strong className="metric-val">{bestMs ? `${bestMs} ms` : '—'}</strong>
             </div>
             <div className="metric-box">
-              <span className="metric-label">Média</span>
+              <span className="metric-label">{t.viplab.average}</span>
               <strong className="metric-val">{avgMs ? `${avgMs} ms` : '—'}</strong>
             </div>
             <div className="metric-box">
-              <span className="metric-label">Tentativas</span>
+              <span className="metric-label">{t.viplab.attempts}</span>
               <strong className="metric-val">{historyMs.length}</strong>
             </div>
           </div>
@@ -271,9 +273,7 @@ export function VipLab() {
               onClick={() => void handleShareReflexDiscord()}
             >
               {copiedReflex ? <Check size={16} /> : <Share2 size={16} />}
-              {copiedReflex
-                ? 'Copiado! Faz Ctrl+V no Discord!'
-                : 'Desafiar Malta no Discord com este Reflexo'}
+              {copiedReflex ? t.viplab.discordCopied : t.viplab.discordChallenge}
             </button>
           )}
         </div>
@@ -283,12 +283,12 @@ export function VipLab() {
           <div className="card-header">
             <div>
               <span className="eyebrow vip-eyebrow">
-                <Activity size={13} /> SENSOR USB · POLLING RATE
+                <Activity size={13} /> {t.viplab.pollingEyebrow}
               </span>
-              <h2>Scanner de Hz do Rato</h2>
+              <h2>{t.viplab.pollingTitle}</h2>
             </div>
             <button type="button" className="btn-ghost btn-sm" onClick={resetPolling}>
-              <RotateCcw size={14} /> Reset
+              <RotateCcw size={14} /> {t.viplab.resetBtn}
             </button>
           </div>
 
@@ -296,11 +296,11 @@ export function VipLab() {
             className="polling-zone"
             onPointerMove={handleSensorPointerMove}
             role="region"
-            aria-label="Zona de leitura de Polling Rate do rato"
+            aria-label={t.viplab.pollingRegionAria}
           >
             <div className="polling-readout">
               <strong>{currentHz} Hz</strong>
-              <span>Mexe o rato em círculos contínuos aqui dentro!</span>
+              <span>{t.viplab.pollingHint}</span>
             </div>
 
             <div className="polling-bars" aria-hidden="true">
@@ -319,25 +319,25 @@ export function VipLab() {
 
           <div className="metrics-grid">
             <div className="metric-box">
-              <span className="metric-label">Pico Detetado</span>
+              <span className="metric-label">{t.viplab.peakDetected}</span>
               <strong className="metric-val accent">{peakHz} Hz</strong>
             </div>
             <div className="metric-box">
-              <span className="metric-label">Latência USB</span>
+              <span className="metric-label">{t.viplab.usbLatency}</span>
               <strong className="metric-val">
                 {peakHz > 0 ? `${(1000 / peakHz).toFixed(2)} ms` : '—'}
               </strong>
             </div>
             <div className="metric-box">
-              <span className="metric-label">Status Esports</span>
+              <span className="metric-label">{t.viplab.esportsStatus}</span>
               <strong className="metric-val">
                 {peakHz >= 850
-                  ? '1000Hz+ Pro'
+                  ? t.viplab.statusPro
                   : peakHz >= 420
-                    ? '500Hz Bom'
+                    ? t.viplab.statusGood
                     : peakHz > 0
-                      ? '125Hz Baixo'
-                      : 'Aguardando'}
+                      ? t.viplab.statusLow
+                      : t.viplab.statusWaiting}
               </strong>
             </div>
           </div>

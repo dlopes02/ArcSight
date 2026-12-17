@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Crosshair, Crown, Music, SlidersHorizontal, Trophy, Zap } from 'lucide-react';
+import { Crosshair, Crown, Globe, Music, SlidersHorizontal, Trophy, Zap } from 'lucide-react';
+import { useLanguage } from './i18n/LanguageContext';
 import { soundEngine } from './engine/sound';
 import { loadAppSettings, saveAppSettings } from './utils/storage';
 import {
@@ -32,6 +33,7 @@ import type {
 type ActiveTab = 'converter' | 'arena' | 'viplab' | 'profiles';
 
 export function App() {
+  const { language, setLanguage, t } = useLanguage();
   const [initialSettings] = useState(() => loadAppSettings());
   const [activeTab, setActiveTab] = useState<ActiveTab>('converter');
   const [ambientOn, setAmbientOn] = useState(initialSettings.ambientOn);
@@ -111,7 +113,7 @@ export function App() {
         setInitError(
           err instanceof Error
             ? err.message
-            : 'Não foi possível inicializar o motor do ArcSight.'
+            : t.app.initErrorFallback
         );
       } finally {
         if (active) setLoadingInit(false);
@@ -128,7 +130,7 @@ export function App() {
   useEffect(() => {
     if (games.length === 0) return;
     if (sourceSens <= 0 || sourceDpi < 100 || targetDpi < 100) {
-      setConvertError('Informe uma sensibilidade positiva e DPI entre 100 e 32000.');
+      setConvertError(t.app.invalidSensDpi);
       return;
     }
 
@@ -147,7 +149,7 @@ export function App() {
         if (!cancelled) setConversion(result);
       } catch (err) {
         if (!cancelled) {
-          setConvertError(err instanceof Error ? err.message : 'Erro ao converter sensibilidade.');
+          setConvertError(err instanceof Error ? err.message : t.app.convertErrorFallback);
         }
       } finally {
         if (!cancelled) setConverting(false);
@@ -236,18 +238,18 @@ export function App() {
                 <Crown size={11} /> VIP
               </span>
             </div>
-            <span>PRO ESPORTS SENSITIVITY &amp; 3D AIM SUITE</span>
+            <span>{t.brand.subtitle}</span>
           </div>
         </div>
 
-        <nav className="main-nav" aria-label="Navegação principal">
+        <nav className="main-nav" aria-label={t.nav.ariaLabel}>
           <button
             type="button"
             className={`nav-pill ${activeTab === 'converter' ? 'nav-pill-active' : ''}`}
             onClick={() => setActiveTab('converter')}
           >
             <SlidersHorizontal size={16} />
-            Conversor
+            {t.nav.converter}
           </button>
           <button
             type="button"
@@ -255,7 +257,7 @@ export function App() {
             onClick={() => setActiveTab('arena')}
           >
             <Crosshair size={16} />
-            Arena 3D
+            {t.nav.arena}
           </button>
           <button
             type="button"
@@ -263,7 +265,7 @@ export function App() {
             onClick={() => setActiveTab('viplab')}
           >
             <Zap size={16} />
-            Lab VIP
+            {t.nav.viplab}
           </button>
           <button
             type="button"
@@ -271,24 +273,43 @@ export function App() {
             onClick={() => setActiveTab('profiles')}
           >
             <Trophy size={16} />
-            Perfis &amp; Ranking
+            {t.nav.profiles}
           </button>
           <button
             type="button"
             className={`nav-pill ${ambientOn ? 'nav-pill-ambient' : ''}`}
             onClick={handleToggleAmbient}
             aria-pressed={ambientOn}
-            title={ambientOn ? 'Desativar som ambiente de fundo' : 'Ativar som ambiente de fundo'}
+            title={ambientOn ? t.nav.ambientDisableTitle : t.nav.ambientEnableTitle}
           >
             <Music size={15} />
-            {ambientOn ? 'Ambiente: ON' : 'Ambiente: OFF'}
+            {ambientOn ? t.nav.ambientOn : t.nav.ambientOff}
           </button>
+          <div className="lang-switcher" role="group" aria-label={t.nav.languageLabel}>
+            <Globe size={15} className="lang-switcher-icon" aria-hidden="true" />
+            <button
+              type="button"
+              className={`lang-btn ${language === 'pt' ? 'lang-btn-active' : ''}`}
+              onClick={() => setLanguage('pt')}
+              aria-pressed={language === 'pt'}
+            >
+              PT
+            </button>
+            <button
+              type="button"
+              className={`lang-btn ${language === 'en' ? 'lang-btn-active' : ''}`}
+              onClick={() => setLanguage('en')}
+              aria-pressed={language === 'en'}
+            >
+              EN
+            </button>
+          </div>
         </nav>
       </header>
 
       <main className="main-content">
         {loadingInit ? (
-          <div className="card center-state">Carregando engine VIP do ArcSight...</div>
+          <div className="card center-state">{t.app.loadingEngine}</div>
         ) : initError ? (
           <div className="card center-state alert-error" role="alert">
             {initError}
@@ -323,7 +344,7 @@ export function App() {
             {activeTab === 'arena' && (
               <Suspense
                 fallback={
-                  <div className="card center-state">Inicializando motor WebGL 3D...</div>
+                  <div className="card center-state">{t.app.loadingWebgl}</div>
                 }
               >
                 <Arena3D
@@ -360,7 +381,7 @@ export function App() {
       </main>
 
       <footer className="footer">
-        <span>ArcSight VIP Edition · Precisão 1:1 via Three.js + Pointer Lock API + Web Audio</span>
+        <span>{t.app.footerText}</span>
         <a href="https://github.com/dlopes02/arcsight" target="_blank" rel="noreferrer">
           GitHub · dlopes02/arcsight
         </a>

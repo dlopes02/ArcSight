@@ -12,6 +12,7 @@ import {
   Crown
 } from 'lucide-react';
 import { PRO_PLAYER_PRESETS } from '../domain/proPresets';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { ConvertResult, GameDefinition, ProPlayerPreset } from '../types';
 
 interface ConverterPanelProps {
@@ -48,13 +49,6 @@ const PSA_STEPS: Array<[number, number]> = [
   [0.95, 1.05]
 ];
 
-const TIER_LABELS: Record<ConvertResult['profileTier'], { label: string; desc: string }> = {
-  low: { label: 'Low Sens (Precisão)', desc: 'Ideal para controle fino e micro-ajustes com braço.' },
-  medium: { label: 'Medium Sens (Híbrido)', desc: 'Equilíbrio entre flicks rápidos e estabilidade.' },
-  high: { label: 'High Sens (Ágil)', desc: 'Movimentação rápida de pulso para jogos frenéticos.' },
-  'ultra-high': { label: 'Ultra-High Sens', desc: 'Giro 360° extremamente curto; exige pulso firme.' }
-};
-
 export function ConverterPanel({
   games,
   sourceGameId,
@@ -77,6 +71,7 @@ export function ConverterPanel({
   onLaunchArena,
   onSaveProfile
 }: ConverterPanelProps) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [activeProId, setActiveProId] = useState<string | null>(null);
   const [profileName, setProfileName] = useState('');
@@ -115,10 +110,10 @@ export function ConverterPanel({
     try {
       await onSaveProfile(profileName.trim());
       setProfileName('');
-      setSaveMessage('Perfil salvo com sucesso!');
+      setSaveMessage(t.converter.saveSuccess);
       window.setTimeout(() => setSaveMessage(null), 2500);
     } catch (err) {
-      setSaveMessage(err instanceof Error ? err.message : 'Erro ao salvar perfil');
+      setSaveMessage(err instanceof Error ? err.message : t.converter.saveErrorFallback);
     } finally {
       setSaving(false);
     }
@@ -155,15 +150,15 @@ export function ConverterPanel({
   return (
     <div className="converter-stack">
       {/* VIP Pro Players Preset Strip */}
-      <section className="card pro-strip-card" aria-label="Setups de Pro Players">
+      <section className="card pro-strip-card" aria-label={t.converter.proSectionAria}>
         <div className="pro-strip-header">
           <div>
             <span className="eyebrow vip-eyebrow">
-              <Crown size={13} /> PRESETS VIP · PRO PLAYERS OFICIAIS
+              <Crown size={13} /> {t.converter.proEyebrow}
             </span>
-            <h3>Testar Setup &amp; Mira de Pros com 1 Clique</h3>
+            <h3>{t.converter.proTitle}</h3>
           </div>
-          <span className="vip-tag">PRO EDITION</span>
+          <span className="vip-tag">{t.converter.proTag}</span>
         </div>
 
         <div className="pro-grid">
@@ -181,7 +176,7 @@ export function ConverterPanel({
               <span className="pro-team">{pro.team}</span>
               <div className="pro-specs">
                 <span>
-                  {pro.dpi} DPI · Sens {pro.sens}
+                  {pro.dpi} DPI · {t.converter.sensLabel} {pro.sens}
                 </span>
                 <span className="pro-cm">{pro.cm360} cm/360°</span>
               </div>
@@ -191,29 +186,29 @@ export function ConverterPanel({
       </section>
 
       {/* Main 2-column converter */}
-      <section className="converter-grid" aria-label="Conversor de Sensibilidade FPS">
+      <section className="converter-grid" aria-label={t.converter.converterSectionAria}>
         {/* Left column: inputs */}
         <div className="card">
           <div className="card-header">
             <div>
-              <span className="eyebrow">CONFIGURAÇÃO DE ORIGEM &amp; DESTINO</span>
-              <h2>Sincronizar Sensibilidade</h2>
+              <span className="eyebrow">{t.converter.setupEyebrow}</span>
+              <h2>{t.converter.setupTitle}</h2>
             </div>
             <button
               type="button"
               className="btn-ghost"
               onClick={onSwapGames}
-              aria-label="Inverter jogo de origem e destino"
-              title="Inverter jogos"
+              aria-label={t.converter.swapAria}
+              title={t.converter.swapTitle}
             >
               <ArrowLeftRight size={16} />
-              Inverter
+              {t.converter.swapBtn}
             </button>
           </div>
 
           <div className="game-selectors">
             <label className="field">
-              <span>Jogo de Origem</span>
+              <span>{t.converter.sourceGame}</span>
               <select
                 value={sourceGameId}
                 onChange={(e) => {
@@ -227,11 +222,13 @@ export function ConverterPanel({
                   </option>
                 ))}
               </select>
-              {sourceGame && <small className="field-hint">{sourceGame.notes}</small>}
+              {sourceGame && (
+                <small className="field-hint">{t.gamesNotes[sourceGame.id] ?? sourceGame.notes}</small>
+              )}
             </label>
 
             <label className="field">
-              <span>Jogo de Destino</span>
+              <span>{t.converter.targetGame}</span>
               <select
                 value={targetGameId}
                 onChange={(e) => onChangeTargetGame(e.target.value)}
@@ -242,13 +239,17 @@ export function ConverterPanel({
                   </option>
                 ))}
               </select>
-              {targetGame && <small className="field-hint">{targetGame.notes}</small>}
+              {targetGame && (
+                <small className="field-hint">{t.gamesNotes[targetGame.id] ?? targetGame.notes}</small>
+              )}
             </label>
           </div>
 
           <div className="inputs-row">
             <label className="field">
-              <span>Sensibilidade Atual ({sourceGame?.shortName ?? 'Origem'})</span>
+              <span>
+                {t.converter.currentSens} ({sourceGame?.shortName ?? t.converter.originFallback})
+              </span>
               <input
                 type="number"
                 step="0.001"
@@ -263,7 +264,9 @@ export function ConverterPanel({
             </label>
 
             <label className="field">
-              <span>FOV da Arena 3D ({fov}°)</span>
+              <span>
+                {t.converter.arenaFov} ({fov}°)
+              </span>
               <input
                 type="range"
                 min={70}
@@ -277,7 +280,7 @@ export function ConverterPanel({
 
           <div className="inputs-row">
             <div className="field">
-              <label htmlFor="source-dpi">DPI Origem</label>
+              <label htmlFor="source-dpi">{t.converter.sourceDpi}</label>
               <input
                 id="source-dpi"
                 type="number"
@@ -302,7 +305,7 @@ export function ConverterPanel({
             </div>
 
             <div className="field">
-              <label htmlFor="target-dpi">DPI Destino</label>
+              <label htmlFor="target-dpi">{t.converter.targetDpi}</label>
               <input
                 id="target-dpi"
                 type="number"
@@ -338,12 +341,12 @@ export function ConverterPanel({
         <div className="card result-card">
           <div className="card-header">
             <div>
-              <span className="eyebrow">SENSIBILIDADE CONVERTIDA</span>
-              <h2>{targetGame?.name ?? 'Destino'}</h2>
+              <span className="eyebrow">{t.converter.convertedEyebrow}</span>
+              <h2>{targetGame?.name ?? t.converter.targetFallback}</h2>
             </div>
             {conversion && (
               <span className={`tier-badge tier-${conversion.profileTier}`}>
-                {TIER_LABELS[conversion.profileTier].label}
+                {t.converter.tiers[conversion.profileTier].label}
               </span>
             )}
           </div>
@@ -359,7 +362,7 @@ export function ConverterPanel({
               disabled={!conversion}
             >
               {copied ? <Check size={16} /> : <Copy size={16} />}
-              {copied ? 'Copiado!' : 'Copiar'}
+              {copied ? t.converter.copied : t.converter.copy}
             </button>
           </div>
 
@@ -367,36 +370,44 @@ export function ConverterPanel({
             <>
               <div className="metrics-grid">
                 <div className="metric-box">
-                  <span className="metric-label">Distância 360°</span>
+                  <span className="metric-label">{t.converter.dist360}</span>
                   <strong className="metric-val">{conversion.cmPer360} cm</strong>
-                  <small>{conversion.inPer360} pol/360°</small>
+                  <small>
+                    {conversion.inPer360} {t.converter.inPer360}
+                  </small>
                 </div>
                 <div className="metric-box">
-                  <span className="metric-label">eDPI ({targetGame?.shortName})</span>
+                  <span className="metric-label">
+                    {t.converter.edpiLabel} ({targetGame?.shortName})
+                  </span>
                   <strong className="metric-val">{conversion.targetEdpi}</strong>
-                  <small>Origem: {conversion.sourceEdpi}</small>
+                  <small>
+                    {t.converter.sourcePrefix}: {conversion.sourceEdpi}
+                  </small>
                 </div>
                 <div className="metric-box">
-                  <span className="metric-label">ADS / Sniper 1:1</span>
+                  <span className="metric-label">{t.converter.adsLabel}</span>
                   <strong className="metric-val">0.8189x</strong>
-                  <small>{(conversion.cmPer360 / 0.8189).toFixed(1)} cm em Zoom</small>
+                  <small>
+                    {(conversion.cmPer360 / 0.8189).toFixed(1)} {t.converter.cmZoomed}
+                  </small>
                 </div>
               </div>
 
               <div className="mousepad-meter">
                 <div className="meter-labels">
                   <span>
-                    <Gauge size={14} /> Escala no Mousepad (cm/360°)
+                    <Gauge size={14} /> {t.converter.mousepadScale}
                   </span>
-                  <span>{TIER_LABELS[conversion.profileTier].desc}</span>
+                  <span>{t.converter.tiers[conversion.profileTier].desc}</span>
                 </div>
                 <div className="meter-track">
                   <div className="meter-fill" style={{ width: `${cmProgress}%` }} />
                 </div>
                 <div className="meter-ticks">
-                  <span>10cm (Rápida)</span>
-                  <span>35cm (Média)</span>
-                  <span>70cm+ (Lenta)</span>
+                  <span>{t.converter.tickFast}</span>
+                  <span>{t.converter.tickMedium}</span>
+                  <span>{t.converter.tickSlow}</span>
                 </div>
               </div>
             </>
@@ -409,17 +420,17 @@ export function ConverterPanel({
             disabled={!conversion}
           >
             <Crosshair size={18} />
-            Testar esta Sensibilidade na Arena 3D
+            {t.converter.launchArena}
           </button>
 
           <form className="save-profile-form" onSubmit={handleSave}>
             <input
               type="text"
-              placeholder="Nome do perfil (ex: Meu Setup CS2 800 DPI)"
+              placeholder={t.converter.profilePlaceholder}
               value={profileName}
               onChange={(e) => setProfileName(e.target.value)}
               maxLength={60}
-              aria-label="Nome do perfil para salvar"
+              aria-label={t.converter.profileAria}
             />
             <button
               type="submit"
@@ -427,7 +438,7 @@ export function ConverterPanel({
               disabled={saving || !profileName.trim() || !conversion}
             >
               <BookmarkPlus size={16} />
-              {saving ? 'Salvando...' : 'Salvar'}
+              {saving ? t.converter.saving : t.converter.save}
             </button>
           </form>
           {saveMessage && <p className="save-feedback">{saveMessage}</p>}
@@ -435,18 +446,18 @@ export function ConverterPanel({
       </section>
 
       {/* VIP PSA Sensitivity Finder */}
-      <section className="card psa-card" aria-label="Assistente PSA Descobridor de Sensibilidade">
+      <section className="card psa-card" aria-label={t.converter.psaAria}>
         <div className="psa-header">
           <div>
             <span className="eyebrow vip-eyebrow">
-              <Compass size={13} /> MÉTODO PSA · CALIBRAÇÃO MUSCULAR VIP
+              <Compass size={13} /> {t.converter.psaEyebrow}
             </span>
-            <h3>Não sabes qual é a tua sensibilidade ideal? Descobre em 6 passos</h3>
+            <h3>{t.converter.psaTitle}</h3>
           </div>
           {!psaOpen ? (
             <button type="button" className="btn-secondary" onClick={startPsaFromCurrent}>
               <Sparkles size={16} />
-              Iniciar Calibração PSA
+              {t.converter.psaStart}
             </button>
           ) : (
             <button
@@ -458,7 +469,7 @@ export function ConverterPanel({
               }}
             >
               <RotateCcw size={14} />
-              Recomeçar
+              {t.converter.psaRestart}
             </button>
           )}
         </div>
@@ -468,12 +479,15 @@ export function ConverterPanel({
             {!psaDone ? (
               <>
                 <p className="psa-desc">
-                  Passo <strong>{psaStep + 1} de {PSA_STEPS.length}</strong> ({sourceGame?.name}):
-                  Testa as duas opções na Arena 3D e escolhe a que sentires mais natural nos flicks!
+                  {t.converter.psaStepOf(
+                    psaStep + 1,
+                    PSA_STEPS.length,
+                    sourceGame?.name ?? t.converter.originFallback
+                  )}
                 </p>
                 <div className="psa-choices">
                   <div className="psa-option">
-                    <span className="eyebrow">OPÇÃO A · MAIS CONTROLADA (BAIXA)</span>
+                    <span className="eyebrow">{t.converter.psaOptionA}</span>
                     <strong className="psa-val">{psaLow}</strong>
                     <div className="psa-actions">
                       <button
@@ -481,20 +495,20 @@ export function ConverterPanel({
                         className="btn-ghost btn-sm"
                         onClick={() => testPsaInArena(psaLow)}
                       >
-                        <Crosshair size={14} /> Testar 3D
+                        <Crosshair size={14} /> {t.converter.psaTest3d}
                       </button>
                       <button
                         type="button"
                         className="btn-primary btn-sm"
                         onClick={() => choosePsaOption(psaLow)}
                       >
-                        Prefiro Esta
+                        {t.converter.psaPrefer}
                       </button>
                     </div>
                   </div>
 
                   <div className="psa-option">
-                    <span className="eyebrow">OPÇÃO B · MAIS RÁPIDA (ALTA)</span>
+                    <span className="eyebrow">{t.converter.psaOptionB}</span>
                     <strong className="psa-val">{psaHigh}</strong>
                     <div className="psa-actions">
                       <button
@@ -502,14 +516,14 @@ export function ConverterPanel({
                         className="btn-ghost btn-sm"
                         onClick={() => testPsaInArena(psaHigh)}
                       >
-                        <Crosshair size={14} /> Testar 3D
+                        <Crosshair size={14} /> {t.converter.psaTest3d}
                       </button>
                       <button
                         type="button"
                         className="btn-primary btn-sm"
                         onClick={() => choosePsaOption(psaHigh)}
                       >
-                        Prefiro Esta
+                        {t.converter.psaPrefer}
                       </button>
                     </div>
                   </div>
@@ -517,9 +531,9 @@ export function ConverterPanel({
               </>
             ) : (
               <div className="psa-finish">
-                <span className="eyebrow vip-eyebrow">CALIBRAÇÃO CONCLUÍDA!</span>
+                <span className="eyebrow vip-eyebrow">{t.converter.psaDoneEyebrow}</span>
                 <h4>
-                  A tua sensibilidade natural ideal em {sourceGame?.name} é{' '}
+                  {t.converter.psaDoneTitle(sourceGame?.name ?? t.converter.originFallback)}{' '}
                   <span className="accent mono">{psaBase}</span>
                 </h4>
                 <div className="psa-actions">
@@ -532,7 +546,7 @@ export function ConverterPanel({
                     }}
                   >
                     <Crosshair size={16} />
-                    Treinar Agora com {psaBase} na Arena 3D
+                    {t.converter.psaTrainNow(psaBase)}
                   </button>
                 </div>
               </div>

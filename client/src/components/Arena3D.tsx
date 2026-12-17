@@ -17,6 +17,7 @@ import {
 import { AimArenaEngine } from '../engine/AimArenaEngine';
 import { soundEngine, type WeaponProfile } from '../engine/sound';
 import { CROSSHAIR_PRESETS } from '../domain/proPresets';
+import { useLanguage } from '../i18n/LanguageContext';
 import { loadArenaSettings, saveArenaSettings } from '../utils/storage';
 import { CrosshairOverlay } from './CrosshairOverlay';
 import type {
@@ -52,30 +53,13 @@ interface Arena3DProps {
   }) => Promise<void>;
 }
 
-const MODES: Array<{ id: TrainingMode; label: string; desc: string }> = [
-  { id: 'gridshot', label: 'Gridshot', desc: 'Flicking rápido 3 alvos' },
-  { id: 'tracking', label: 'Tracking', desc: 'Rastreamento contínuo' },
-  { id: 'micro', label: 'Micro-Adjust', desc: 'Precisão longa distância' },
-  { id: 'reflex', label: 'Reflex VIP', desc: 'One-tap antes de sumir' }
-];
+const MODE_IDS: TrainingMode[] = ['gridshot', 'tracking', 'micro', 'reflex'];
 
-const WEAPON_PROFILES: Array<{ id: WeaponProfile; label: string; sub: string }> = [
-  { id: 'silenced', label: 'Phantom / USP-S', sub: 'Silenciada tática' },
-  { id: 'rifle', label: 'Vandal / AK-47', sub: 'Rifle de assalto' },
-  { id: 'heavy', label: 'Sheriff / AWP', sub: 'Calibre pesado' }
-];
+const WEAPON_IDS: WeaponProfile[] = ['silenced', 'rifle', 'heavy'];
 
-const THEMES: Array<{ id: ArenaTheme; label: string }> = [
-  { id: 'cyber', label: 'Cyber Neon' },
-  { id: 'tactical', label: 'Valorant Range' },
-  { id: 'crimson', label: 'Crimson Red' }
-];
+const THEME_IDS: ArenaTheme[] = ['cyber', 'tactical', 'crimson'];
 
-const TARGET_SIZES: Array<{ id: TargetSizePreset; label: string }> = [
-  { id: 'small', label: 'Pro (1.2x pts)' },
-  { id: 'normal', label: 'Padrão' },
-  { id: 'large', label: 'Warmup' }
-];
+const TARGET_SIZE_IDS: TargetSizePreset[] = ['small', 'normal', 'large'];
 
 const DURATIONS = [15, 30, 60];
 
@@ -107,6 +91,8 @@ export function Arena3D({
   onSessionSaved,
   onSaveSession
 }: Arena3DProps) {
+  const { language, t } = useLanguage();
+  const numberLocale = language === 'en' ? 'en-US' : 'pt-PT';
   const viewportShellRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<AimArenaEngine | null>(null);
@@ -280,13 +266,22 @@ export function Arena3D({
       typeof window !== 'undefined' && window.location.href.startsWith('http')
         ? window.location.href
         : 'https://dlopes02.github.io/arcsight/';
-    const text = [
-      `🎯 **ARCSIGHT VIP — [${rank.tier} ${rank.title}]**`,
-      `🕹️ Modo: **${mode.toUpperCase()}** (${durationSec}s) | Score: **${hud.score.toLocaleString('pt-PT')} pts**`,
-      `🔥 Precisão: **${hud.accuracy.toFixed(1)}%** | Reação: **${hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : 'N/A'}** | Streak: **${hud.bestStreak}x** (${kps} alvos/s)`,
-      `⚙️ Setup: **${targetGame?.shortName ?? 'FPS'}** · Sens **${conversion?.targetSensitivity ?? '—'}** (${conversion?.targetDpi ?? 800} DPI · ${conversion?.cmPer360 ?? '—'} cm/360°)`,
-      `🔗 Tenta bater o meu recorde: ${shareUrl}`
-    ].join('\n');
+    const text = t.arena.discordText({
+      tier: rank.tier,
+      title: rank.title,
+      mode: mode.toUpperCase(),
+      durationSec,
+      score: hud.score.toLocaleString(numberLocale),
+      accuracy: hud.accuracy.toFixed(1),
+      reaction: hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : 'N/A',
+      bestStreak: hud.bestStreak,
+      kps,
+      gameShort: targetGame?.shortName ?? 'FPS',
+      targetSens: conversion?.targetSensitivity ?? '—',
+      targetDpi: conversion?.targetDpi ?? 800,
+      cmPer360: conversion?.cmPer360 ?? '—',
+      shareUrl
+    });
 
     try {
       await navigator.clipboard.writeText(text);
@@ -320,29 +315,29 @@ export function Arena3D({
       setScoreSaved(true);
       onSessionSaved();
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Falha ao salvar pontuação');
+      setSaveError(err instanceof Error ? err.message : t.arena.saveScoreError);
     } finally {
       setSavingScore(false);
     }
   };
 
   return (
-    <section className="arena-layout" aria-label="Simulador 3D FPS ArcSight">
+    <section className="arena-layout" aria-label={t.arena.sectionAria}>
       <div className="arena-main">
         {/* Top bar: modes + actions */}
         <div className="arena-toolbar">
-          <div className="mode-tabs" role="tablist" aria-label="Modos de treino 3D">
-            {MODES.map((m) => (
+          <div className="mode-tabs" role="tablist" aria-label={t.arena.modesAria}>
+            {MODE_IDS.map((mId) => (
               <button
-                key={m.id}
+                key={mId}
                 type="button"
                 role="tab"
-                aria-selected={mode === m.id}
-                className={`mode-tab ${mode === m.id ? 'mode-tab-active' : ''}`}
-                onClick={() => setMode(m.id)}
+                aria-selected={mode === mId}
+                className={`mode-tab ${mode === mId ? 'mode-tab-active' : ''}`}
+                onClick={() => setMode(mId)}
               >
-                <strong>{m.label}</strong>
-                <span>{m.desc}</span>
+                <strong>{t.arena.modes[mId].label}</strong>
+                <span>{t.arena.modes[mId].desc}</span>
               </button>
             ))}
           </div>
@@ -352,18 +347,18 @@ export function Arena3D({
               type="button"
               className="btn-ghost"
               onClick={() => void toggleFullscreen()}
-              aria-label={isFullscreen ? 'Sair da tela cheia' : 'Entrar em tela cheia'}
-              title="Atalho: tecla F"
+              aria-label={isFullscreen ? t.arena.exitFullscreen : t.arena.enterFullscreen}
+              title={t.arena.fullscreenTitle}
             >
               {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-              Tela Cheia (F)
+              {t.arena.fullscreenBtn}
             </button>
             <button
               type="button"
               className="btn-ghost"
               onClick={toggleSound}
-              aria-label={soundOn ? 'Desativar sons de arma' : 'Ativar sons de arma'}
-              title="Sons de disparo e impacto (SFX)"
+              aria-label={soundOn ? t.arena.muteSfx : t.arena.unmuteSfx}
+              title={t.arena.sfxTitle}
             >
               {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
               SFX
@@ -372,10 +367,10 @@ export function Arena3D({
               type="button"
               className="btn-ghost"
               onClick={handleReset}
-              aria-label="Reiniciar rodada"
+              aria-label={t.arena.resetAria}
             >
               <RotateCcw size={16} />
-              Reset
+              {t.arena.resetBtn}
             </button>
           </div>
         </div>
@@ -383,7 +378,7 @@ export function Arena3D({
         {/* VIP Sub-bar: Duration, Target Size, and 3D Arena Theme */}
         <div className="arena-vip-bar">
           <div className="vip-control-group">
-            <span>TEMPO:</span>
+            <span>{t.arena.timeLabel}</span>
             {DURATIONS.map((d) => (
               <button
                 key={d}
@@ -397,29 +392,29 @@ export function Arena3D({
           </div>
 
           <div className="vip-control-group">
-            <span>ALVOS:</span>
-            {TARGET_SIZES.map((sz) => (
+            <span>{t.arena.targetsLabel}</span>
+            {TARGET_SIZE_IDS.map((szId) => (
               <button
-                key={sz.id}
+                key={szId}
                 type="button"
-                className={`chip ${targetSize === sz.id ? 'chip-active' : ''}`}
-                onClick={() => setTargetSize(sz.id)}
+                className={`chip ${targetSize === szId ? 'chip-active' : ''}`}
+                onClick={() => setTargetSize(szId)}
               >
-                {sz.label}
+                {t.arena.targetSizes[szId]}
               </button>
             ))}
           </div>
 
           <div className="vip-control-group">
-            <span>MAPA 3D:</span>
-            {THEMES.map((th) => (
+            <span>{t.arena.mapLabel}</span>
+            {THEME_IDS.map((thId) => (
               <button
-                key={th.id}
+                key={thId}
                 type="button"
-                className={`chip ${theme === th.id ? 'chip-active' : ''}`}
-                onClick={() => setTheme(th.id)}
+                className={`chip ${theme === thId ? 'chip-active' : ''}`}
+                onClick={() => setTheme(thId)}
               >
-                {th.label}
+                {t.arena.themes[thId]}
               </button>
             ))}
           </div>
@@ -428,8 +423,7 @@ export function Arena3D({
         {isTouchDevice && (
           <div className="alert-warn">
             <AlertTriangle size={16} />
-            A Arena 3D usa <strong>Pointer Lock API</strong> e foi projetada para rato em desktop.
-            No telemóvel, podes usar o Conversor, o Teste de Reflexo e o Ranking!
+            {t.arena.touchWarningBefore} <strong>Pointer Lock API</strong> {t.arena.touchWarningAfter}
           </div>
         )}
 
@@ -442,8 +436,8 @@ export function Arena3D({
               type="button"
               className="viewport-fs-btn"
               onClick={() => void toggleFullscreen()}
-              title={isFullscreen ? 'Sair da Tela Cheia (ESC / F)' : 'Tela Cheia (F)'}
-              aria-label={isFullscreen ? 'Sair da Tela Cheia' : 'Entrar em Tela Cheia'}
+              title={isFullscreen ? t.arena.exitFsTitle : t.arena.enterFsTitle}
+              aria-label={isFullscreen ? t.arena.exitFullscreen : t.arena.enterFullscreen}
             >
               {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             </button>
@@ -452,24 +446,24 @@ export function Arena3D({
           {/* Live HUD */}
           <div className="hud-bar">
             <div className="hud-pill">
-              <span>SCORE</span>
-              <strong>{hud.score.toLocaleString('pt-BR')}</strong>
+              <span>{t.arena.hudScore}</span>
+              <strong>{hud.score.toLocaleString(numberLocale)}</strong>
             </div>
             <div className="hud-pill hud-timer">
-              <span>TEMPO</span>
+              <span>{t.arena.hudTime}</span>
               <strong>{hud.timeLeft.toFixed(1)}s</strong>
             </div>
             <div className="hud-pill">
-              <span>PRECISÃO</span>
+              <span>{t.arena.hudAccuracy}</span>
               <strong>{hud.accuracy.toFixed(1)}%</strong>
             </div>
             <div className="hud-pill">
-              <span>REAÇÃO</span>
+              <span>{t.arena.hudReaction}</span>
               <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : '—'}</strong>
             </div>
             {hud.streak >= 3 && (
               <div className="hud-pill hud-streak">
-                <span>STREAK</span>
+                <span>{t.arena.hudStreak}</span>
                 <strong>
                   <Flame size={13} /> {hud.streak}x
                 </strong>
@@ -478,7 +472,7 @@ export function Arena3D({
           </div>
 
           <div className="hud-setup-chip">
-            {targetGame?.shortName ?? 'FPS'} · Sens{' '}
+            {targetGame?.shortName ?? 'FPS'} · {t.arena.hudSens}{' '}
             <strong>{conversion?.targetSensitivity ?? '—'}</strong> ·{' '}
             <strong>{conversion?.cmPer360 ?? '—'} cm/360°</strong> · FOV {fov}°
           </div>
@@ -492,24 +486,24 @@ export function Arena3D({
             <div className="arena-overlay">
               <div className="overlay-card">
                 <span className="eyebrow">
-                  {hud.state === 'paused' ? 'SESSÃO PAUSADA (ESC)' : 'ARENA 3D VIP PRONTA'}
+                  {hud.state === 'paused' ? t.arena.pausedEyebrow : t.arena.readyEyebrow}
                 </span>
                 <h3>
                   {hud.state === 'paused'
-                    ? 'Clique para retomar a mira'
-                    : `Treino ${MODES.find((m) => m.id === mode)?.label}`}
+                    ? t.arena.pausedTitle
+                    : t.arena.readyTitle(t.arena.modes[mode].label)}
                 </h3>
                 <p>
                   {mode === 'tracking'
-                    ? 'Mantém a mira sobre a esfera em movimento. Pressiona F para Tela Cheia.'
+                    ? t.arena.trackingDesc
                     : mode === 'reflex'
-                      ? 'Modo VIP One-Tap: acerta o alvo antes de desaparecer (1.15s) para manter o Combo Streak!'
-                      : 'Atira nos alvos o mais rápido possível. Pressiona ESC para pausar ou F para Tela Cheia.'}
+                      ? t.arena.reflexDesc
+                      : t.arena.defaultDesc}
                 </p>
                 <div className="overlay-btn-group">
                   <button type="button" className="btn-primary btn-lg" onClick={handleStart}>
                     <Play size={18} />
-                    {hud.state === 'paused' ? 'Retomar Agora' : 'Travar Mouse & Iniciar'}
+                    {hud.state === 'paused' ? t.arena.resumeNow : t.arena.lockAndStart}
                   </button>
                   {!isFullscreen && (
                     <button
@@ -518,7 +512,7 @@ export function Arena3D({
                       onClick={() => void handleStartFullscreen()}
                     >
                       <Maximize2 size={17} />
-                      Tela Cheia &amp; Iniciar
+                      {t.arena.fullscreenAndStart}
                     </button>
                   )}
                 </div>
@@ -534,22 +528,24 @@ export function Arena3D({
                   <strong>{rank.tier}</strong>
                   <span>{rank.title}</span>
                 </div>
-                <h3>{hud.score.toLocaleString('pt-BR')} pts</h3>
+                <h3>
+                  {hud.score.toLocaleString(numberLocale)} {t.arena.ptsSuffix}
+                </h3>
                 <div className="summary-stats summary-stats-4">
                   <div>
-                    <span>Precisão</span>
+                    <span>{t.arena.summaryAccuracy}</span>
                     <strong>{hud.accuracy.toFixed(1)}%</strong>
                   </div>
                   <div>
-                    <span>Reação</span>
+                    <span>{t.arena.summaryReaction}</span>
                     <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : '—'}</strong>
                   </div>
                   <div>
-                    <span>Max Streak</span>
+                    <span>{t.arena.summaryMaxStreak}</span>
                     <strong>{hud.bestStreak}x</strong>
                   </div>
                   <div>
-                    <span>Ritmo</span>
+                    <span>{t.arena.summaryPace}</span>
                     <strong>{kps}/s</strong>
                   </div>
                 </div>
@@ -560,9 +556,7 @@ export function Arena3D({
                   onClick={() => void handleCopyDiscordShare()}
                 >
                   {discordCopied ? <Check size={16} /> : <Share2 size={16} />}
-                  {discordCopied
-                    ? 'Copiado! Faz Ctrl+V no Discord!'
-                    : 'Copiar Cartão de Placar para o Discord'}
+                  {discordCopied ? t.arena.discordCopied : t.arena.discordShare}
                 </button>
 
                 {!scoreSaved ? (
@@ -571,24 +565,24 @@ export function Arena3D({
                       type="text"
                       value={playerName}
                       onChange={(e) => setPlayerName(e.target.value)}
-                      placeholder="Teu nick gamer"
+                      placeholder={t.arena.nickPlaceholder}
                       maxLength={32}
-                      aria-label="Teu nick para o ranking"
+                      aria-label={t.arena.nickAria}
                     />
                     <button type="submit" className="btn-primary" disabled={savingScore}>
                       <Trophy size={16} />
-                      {savingScore ? 'Salvando...' : 'Salvar Top 10'}
+                      {savingScore ? t.arena.savingScore : t.arena.saveTop10}
                     </button>
                   </form>
                 ) : (
-                  <p className="save-feedback">Pontuação gravada no Ranking!</p>
+                  <p className="save-feedback">{t.arena.scoreSaved}</p>
                 )}
                 {saveError && <p className="alert-error">{saveError}</p>}
 
                 <div className="overlay-btn-group">
                   <button type="button" className="btn-secondary" onClick={handleStart}>
                     <RotateCcw size={16} />
-                    Jogar Novamente
+                    {t.arena.playAgain}
                   </button>
                   {isFullscreen && (
                     <button
@@ -597,7 +591,7 @@ export function Arena3D({
                       onClick={() => void toggleFullscreen()}
                     >
                       <Minimize2 size={16} />
-                      Sair da Tela Cheia
+                      {t.arena.exitFsBtn}
                     </button>
                   )}
                 </div>
@@ -608,28 +602,28 @@ export function Arena3D({
       </div>
 
       {/* Right sidebar: Weapon Audio + VIP Crosshair Studio */}
-      <aside className="card crosshair-panel" aria-label="Armamento e Estúdio de Mira VIP">
+      <aside className="card crosshair-panel" aria-label={t.arena.sidebarAria}>
         <div className="card-header">
           <div>
-            <span className="eyebrow">ÁUDIO BALÍSTICO</span>
+            <span className="eyebrow">{t.arena.weaponEyebrow}</span>
             <h3>
-              <Crosshair size={16} /> Som da Arma
+              <Crosshair size={16} /> {t.arena.weaponTitle}
             </h3>
           </div>
         </div>
 
-        <div className="weapon-list" role="radiogroup" aria-label="Escolher som de arma">
-          {WEAPON_PROFILES.map((w) => (
+        <div className="weapon-list" role="radiogroup" aria-label={t.arena.weaponGroupAria}>
+          {WEAPON_IDS.map((wId) => (
             <button
-              key={w.id}
+              key={wId}
               type="button"
               role="radio"
-              aria-checked={weapon === w.id}
-              className={`weapon-btn ${weapon === w.id ? 'weapon-btn-active' : ''}`}
-              onClick={() => handleSelectWeapon(w.id)}
+              aria-checked={weapon === wId}
+              className={`weapon-btn ${weapon === wId ? 'weapon-btn-active' : ''}`}
+              onClick={() => handleSelectWeapon(wId)}
             >
-              <strong>{w.label}</strong>
-              <span>{w.sub}</span>
+              <strong>{t.arena.weapons[wId].label}</strong>
+              <span>{t.arena.weapons[wId].sub}</span>
             </button>
           ))}
         </div>
@@ -638,9 +632,9 @@ export function Arena3D({
 
         <div className="card-header">
           <div>
-            <span className="eyebrow">HUD TÁTICO VIP</span>
+            <span className="eyebrow">{t.arena.crosshairEyebrow}</span>
             <h3>
-              <Sliders size={16} /> Estúdio de Mira
+              <Sliders size={16} /> {t.arena.crosshairTitle}
             </h3>
           </div>
         </div>
@@ -657,13 +651,13 @@ export function Arena3D({
               className="chip"
               onClick={() => onChangeCrosshair(preset.config)}
             >
-              {preset.name}
+              {t.crosshairPresets[preset.id] ?? preset.name}
             </button>
           ))}
         </div>
 
         <div className="field">
-          <span>Cor da Mira</span>
+          <span>{t.arena.crosshairColor}</span>
           <div className="color-swatches">
             {CROSSHAIR_COLORS.map((hex) => (
               <button
@@ -672,14 +666,14 @@ export function Arena3D({
                 className={`swatch ${crosshair.color === hex ? 'swatch-active' : ''}`}
                 style={{ backgroundColor: hex }}
                 onClick={() => onChangeCrosshair({ ...crosshair, color: hex })}
-                aria-label={`Cor ${hex}`}
+                aria-label={t.arena.colorAria(hex)}
               />
             ))}
           </div>
         </div>
 
         <label className="field">
-          <span>Tamanho ({crosshair.size}px)</span>
+          <span>{t.arena.sizeLabel(crosshair.size)}</span>
           <input
             type="range"
             min={0}
@@ -690,7 +684,7 @@ export function Arena3D({
         </label>
 
         <label className="field">
-          <span>Espessura ({crosshair.thickness}px)</span>
+          <span>{t.arena.thicknessLabel(crosshair.thickness)}</span>
           <input
             type="range"
             min={1}
@@ -703,7 +697,7 @@ export function Arena3D({
         </label>
 
         <label className="field">
-          <span>Espaçamento / Gap ({crosshair.gap}px)</span>
+          <span>{t.arena.gapLabel(crosshair.gap)}</span>
           <input
             type="range"
             min={0}
@@ -720,7 +714,7 @@ export function Arena3D({
               checked={crosshair.dot}
               onChange={(e) => onChangeCrosshair({ ...crosshair, dot: e.target.checked })}
             />
-            <span>Ponto central</span>
+            <span>{t.arena.dotLabel}</span>
           </label>
           <label className="checkbox-field">
             <input
@@ -728,7 +722,7 @@ export function Arena3D({
               checked={crosshair.outline ?? true}
               onChange={(e) => onChangeCrosshair({ ...crosshair, outline: e.target.checked })}
             />
-            <span>Contorno preto (Outline)</span>
+            <span>{t.arena.outlineLabel}</span>
           </label>
           <label className="checkbox-field">
             <input
@@ -736,7 +730,7 @@ export function Arena3D({
               checked={crosshair.tStyle ?? false}
               onChange={(e) => onChangeCrosshair({ ...crosshair, tStyle: e.target.checked })}
             />
-            <span>Mira em T (T-Style)</span>
+            <span>{t.arena.tStyleLabel}</span>
           </label>
         </div>
       </aside>

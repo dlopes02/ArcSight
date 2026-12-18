@@ -17,7 +17,7 @@ class TacticalSoundEngine {
 
   public sfxEnabled = true;
   public ambientEnabled = true;
-  public ambientVolume = 0.6;
+  public ambientVolume = 0.2;
   public weaponProfile: WeaponProfile = 'silenced';
   public hitProfile: HitSoundProfile = 'normal';
 

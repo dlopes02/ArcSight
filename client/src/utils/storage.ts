@@ -53,7 +53,7 @@ export const DEFAULT_APP_SETTINGS: CachedAppSettings = {
     tStyle: false
   },
   ambientOn: true,
-  ambientVolume: 0.6
+  ambientVolume: 0.2
 };
 
 export const DEFAULT_ARENA_SETTINGS: CachedArenaSettings = {
@@ -137,10 +137,7 @@ export function loadAppSettings(): CachedAppSettings {
         typeof parsed.ambientOn === 'boolean'
           ? parsed.ambientOn
           : DEFAULT_APP_SETTINGS.ambientOn,
-      ambientVolume:
-        typeof parsed.ambientVolume === 'number' && Number.isFinite(parsed.ambientVolume)
-          ? Math.min(1, Math.max(0, parsed.ambientVolume))
-          : DEFAULT_APP_SETTINGS.ambientVolume
+      ambientVolume: DEFAULT_APP_SETTINGS.ambientVolume
     };
   } catch {
     return DEFAULT_APP_SETTINGS;

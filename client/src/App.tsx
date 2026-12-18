@@ -240,8 +240,8 @@ export function App() {
   const handleToggleAmbient = () => {
     const next = !ambientOn;
     if (next && ambientVolume <= 0) {
-      setAmbientVolume(0.6);
-      soundEngine.setAmbientVolume(0.6);
+      setAmbientVolume(0.2);
+      soundEngine.setAmbientVolume(0.2);
     }
     setAmbientOn(next);
     soundEngine.setAmbientEnabled(next);

@@ -47,7 +47,7 @@ export const PRO_PLAYER_PRESETS: ProPlayerPreset[] = [
   {
     id: 'zmjjkk',
     player: 'ZmjjKK',
-    team: 'EDward Gaming',
+    team: 'EDG',
     role: 'Duelist / OP',
     gameId: 'valorant',
     dpi: 1600,

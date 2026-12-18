@@ -2,20 +2,16 @@ import { loadAppSettings, loadArenaSettings } from '../utils/storage';
 
 export type WeaponProfile = 'silenced' | 'rifle' | 'heavy';
 
-const AMBIENT_CHORDS: number[][] = [
-  // Dm9 (D3, F3, A3, C4, E4)
-  [146.83, 174.61, 220.0, 261.63, 329.63],
-  // Bbmaj7 (Bb2, F3, A3, D4)
-  [116.54, 174.61, 220.0, 293.66],
-  // Fmaj9 (C3, F3, A3, G3, C4)
-  [130.81, 174.61, 196.0, 220.0, 261.63],
-  // Am7 (A2, E3, G3, C4)
-  [110.0, 164.81, 196.0, 261.63]
+const TACTICAL_DRONES: number[][] = [
+  [55.0, 82.41, 110.0], // A1 + E2 + A2
+  [49.0, 73.42, 98.0],  // G1 + D2 + G2
+  [51.91, 77.78, 103.83] // G#1 + D#2 + G#2
 ];
 
 class TacticalSoundEngine {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private ambientNoiseBuffer: AudioBuffer | null = null;
   private saturatorCurve: Float32Array<ArrayBuffer> | null = null;
 
   public sfxEnabled = true;
@@ -25,6 +21,7 @@ class TacticalSoundEngine {
   private ambientGain: GainNode | null = null;
   private ambientFilter: BiquadFilterNode | null = null;
   private ambientLfo: OscillatorNode | null = null;
+  private ambientRoomSource: AudioBufferSourceNode | null = null;
   private ambientTimer: number | null = null;
   private chordIndex = 0;
   private ambientRunning = false;
@@ -130,6 +127,24 @@ class TacticalSoundEngine {
     return curve;
   }
 
+  /** Pre-build 3-second smooth brown/pink tactical range room-tone buffer */
+  private getAmbientNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.ambientNoiseBuffer && this.ambientNoiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.ambientNoiseBuffer;
+    }
+    const length = Math.floor(ctx.sampleRate * 3.0);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.025 * white) / 1.025;
+      data[i] = lastOut * 2.2;
+    }
+    this.ambientNoiseBuffer = buffer;
+    return buffer;
+  }
+
   public setAmbientEnabled(next: boolean): void {
     this.ambientEnabled = next;
     const ctx = this.getOrCreateContext();
@@ -141,7 +156,7 @@ class TacticalSoundEngine {
       } else if (this.ambientGain) {
         const now = ctx.currentTime;
         this.ambientGain.gain.cancelScheduledValues(now);
-        this.ambientGain.gain.setTargetAtTime(0.055, now, 0.4);
+        this.ambientGain.gain.setTargetAtTime(0.11, now, 0.35);
       }
     } else if (this.ambientGain) {
       const now = ctx.currentTime;
@@ -157,18 +172,18 @@ class TacticalSoundEngine {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(380, ctx.currentTime);
-    filter.Q.setValueAtTime(0.55, ctx.currentTime);
+    filter.frequency.setValueAtTime(260, ctx.currentTime);
+    filter.Q.setValueAtTime(0.7, ctx.currentTime);
 
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    masterGain.gain.setTargetAtTime(this.ambientEnabled ? 0.055 : 0.0001, ctx.currentTime, 0.8);
+    masterGain.gain.setTargetAtTime(this.ambientEnabled ? 0.11 : 0.0001, ctx.currentTime, 0.6);
 
     const lfo = ctx.createOscillator();
     const lfoDepth = ctx.createGain();
     lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(0.07, ctx.currentTime);
-    lfoDepth.gain.setValueAtTime(95, ctx.currentTime);
+    lfo.frequency.setValueAtTime(0.09, ctx.currentTime);
+    lfoDepth.gain.setValueAtTime(55, ctx.currentTime);
 
     lfo.connect(lfoDepth);
     lfoDepth.connect(filter.frequency);
@@ -176,57 +191,77 @@ class TacticalSoundEngine {
     masterGain.connect(ctx.destination);
     lfo.start();
 
+    // Layer 1: Subtle tactical range room-tone loop
+    const roomSource = ctx.createBufferSource();
+    roomSource.buffer = this.getAmbientNoiseBuffer(ctx);
+    roomSource.loop = true;
+    const roomGain = ctx.createGain();
+    roomGain.gain.setValueAtTime(0.38, ctx.currentTime);
+    roomSource.connect(roomGain);
+    roomGain.connect(filter);
+    roomSource.start();
+
     this.ambientFilter = filter;
     this.ambientGain = masterGain;
     this.ambientLfo = lfo;
+    this.ambientRoomSource = roomSource;
 
-    this.scheduleNextPadChord();
+    this.scheduleNextTacticalPulse();
     this.ambientTimer = window.setInterval(() => {
       if (this.ambientEnabled) {
-        this.scheduleNextPadChord();
+        this.scheduleNextTacticalPulse();
       }
-    }, 6800);
+    }, 6000);
   }
 
-  private scheduleNextPadChord(): void {
+  private scheduleNextTacticalPulse(): void {
     const ctx = this.ctx;
     const filter = this.ambientFilter;
-    if (!ctx || !filter) return;
+    const masterGain = this.ambientGain;
+    if (!ctx || !filter || !masterGain) return;
 
-    const notes = AMBIENT_CHORDS[this.chordIndex % AMBIENT_CHORDS.length];
+    const cycle = this.chordIndex;
+    const notes = TACTICAL_DRONES[cycle % TACTICAL_DRONES.length];
     this.chordIndex += 1;
 
     const now = ctx.currentTime;
-    const perNotePeak = 0.22 / notes.length;
+    const perVoicePeak = 0.24 / notes.length;
 
-    for (const freq of notes) {
-      const oscMain = ctx.createOscillator();
-      const oscWarm = ctx.createOscillator();
-      const warmMix = ctx.createGain();
+    // Layer 2: Competitive focus sub-drone
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
       const voiceEnv = ctx.createGain();
-
-      oscMain.type = 'sine';
-      oscMain.frequency.setValueAtTime(freq, now);
-
-      oscWarm.type = 'triangle';
-      oscWarm.frequency.setValueAtTime(freq, now);
-      oscWarm.detune.setValueAtTime(5, now);
-      warmMix.gain.setValueAtTime(0.28, now);
+      osc.type = idx === 2 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      if (idx === 2) osc.detune.setValueAtTime(4, now);
 
       voiceEnv.gain.setValueAtTime(0.0001, now);
-      voiceEnv.gain.linearRampToValueAtTime(perNotePeak, now + 2.8);
-      voiceEnv.gain.setValueAtTime(perNotePeak, now + 6.2);
-      voiceEnv.gain.linearRampToValueAtTime(0.0001, now + 9.8);
+      voiceEnv.gain.linearRampToValueAtTime(perVoicePeak, now + 1.8);
+      voiceEnv.gain.setValueAtTime(perVoicePeak, now + 4.4);
+      voiceEnv.gain.linearRampToValueAtTime(0.0001, now + 6.6);
 
-      oscMain.connect(voiceEnv);
-      oscWarm.connect(warmMix);
-      warmMix.connect(voiceEnv);
+      osc.connect(voiceEnv);
       voiceEnv.connect(filter);
+      osc.start(now);
+      osc.stop(now + 6.8);
+    });
 
-      oscMain.start(now);
-      oscWarm.start(now);
-      oscMain.stop(now + 10.0);
-      oscWarm.stop(now + 10.0);
+    // Layer 3: Subtle tactical HUD/sonar ping every ~12s
+    if (cycle % 2 === 1) {
+      const ping1 = ctx.createOscillator();
+      const pingGain = ctx.createGain();
+      ping1.type = 'sine';
+      ping1.frequency.setValueAtTime(1320, now + 1.2);
+      ping1.frequency.setValueAtTime(990, now + 1.32);
+
+      pingGain.gain.setValueAtTime(0.0001, now + 1.18);
+      pingGain.gain.linearRampToValueAtTime(0.035, now + 1.21);
+      pingGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
+
+      ping1.connect(pingGain);
+      pingGain.connect(masterGain);
+      ping1.start(now + 1.18);
+      ping1.stop(now + 1.7);
     }
   }
 

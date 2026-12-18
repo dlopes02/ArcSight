@@ -271,18 +271,18 @@ export class AimArenaEngine {
     floorGrid.position.set(0, 0, -20);
     this.scene.add(floorGrid);
 
-    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(60, 22), this.wallMaterial);
-    backWall.position.set(0, 11, -38);
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), this.wallMaterial);
+    backWall.position.set(0, 15, -38);
     this.scene.add(backWall);
 
-    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 22), this.wallMaterial);
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 30), this.wallMaterial);
     leftWall.rotation.y = Math.PI / 2;
-    leftWall.position.set(-26, 11, -12);
+    leftWall.position.set(-26, 15, -12);
     this.scene.add(leftWall);
 
-    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 22), this.wallMaterial);
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 30), this.wallMaterial);
     rightWall.rotation.y = -Math.PI / 2;
-    rightWall.position.set(26, 11, -12);
+    rightWall.position.set(26, 15, -12);
     this.scene.add(rightWall);
 
     const bottomStrip = new THREE.Mesh(new THREE.BoxGeometry(52, 0.08, 0.08), this.bottomStripMat);
@@ -290,13 +290,42 @@ export class AimArenaEngine {
     this.scene.add(bottomStrip);
 
     const topStrip = new THREE.Mesh(new THREE.BoxGeometry(52, 0.06, 0.06), this.topStripMat);
-    topStrip.position.set(0, 18.2, -37.9);
+    topStrip.position.set(0, 25.1, -37.9);
     this.scene.add(topStrip);
 
-    const frameGrid = new THREE.GridHelper(32, 24, 0x1f2e4a, 0x121d33);
-    frameGrid.rotation.x = Math.PI / 2;
-    frameGrid.scale.set(1.25, 1, 18.1 / 32);
-    frameGrid.position.set(0, 9.15, -37.85);
+    const cols = 24;
+    const rows = 15;
+    const gridW = 40;
+    const gridH = 25;
+    const startX = -gridW / 2;
+    const startY = 0.1;
+    const gridZ = -37.85;
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const baseCol = new THREE.Color(0x121d33);
+    const centerCol = new THREE.Color(0x1f2e4a);
+
+    const pushSeg = (x1: number, y1: number, x2: number, y2: number, col: THREE.Color) => {
+      positions.push(x1, y1, gridZ, x2, y2, gridZ);
+      colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
+    };
+
+    for (let c = 0; c <= cols; c++) {
+      const x = startX + (c / cols) * gridW;
+      pushSeg(x, startY, x, startY + gridH, c === cols / 2 ? centerCol : baseCol);
+    }
+    for (let r = 0; r <= rows; r++) {
+      const y = startY + (r / rows) * gridH;
+      pushSeg(startX, y, startX + gridW, y, baseCol);
+    }
+
+    const frameGeom = new THREE.BufferGeometry();
+    frameGeom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    frameGeom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const frameGrid = new THREE.LineSegments(
+      frameGeom,
+      new THREE.LineBasicMaterial({ vertexColors: true })
+    );
     this.scene.add(frameGrid);
   }
 

@@ -3,128 +3,179 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Sockets;
 using System.Threading;
+using System.Windows.Forms;
 
 namespace ArcSightLauncher
 {
     internal static class Program
     {
-        private static Process _devProcess;
+        private const int ServerPort = 3001;
 
+        [STAThread]
         private static int Main()
         {
-            Console.Title = "ArcSight PRO — FPS Sensitivity & 3D Aim Lab";
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             Directory.SetCurrentDirectory(baseDir);
 
-            Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.WriteLine("=======================================================");
-            Console.WriteLine("   ArcSight PRO — FPS Sensitivity & 3D Aim Arena");
-            Console.WriteLine("=======================================================");
-            Console.ResetColor();
+            string serverEntry = Path.Combine(baseDir, "server", "dist", "index.js");
+            string clientIndex = Path.Combine(baseDir, "client", "dist", "index.html");
 
-            if (!File.Exists(Path.Combine(baseDir, "package.json")))
+            if (!File.Exists(serverEntry) || !File.Exists(clientIndex))
             {
-                Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine("[ERROR] package.json not found in: " + baseDir);
-                Console.ResetColor();
-                Console.WriteLine("Press any key to exit...");
-                Console.ReadKey(true);
+                MessageBox.Show(
+                    "ArcSight production build not found.\nPlease run 'npm run build' in:\n" + baseDir,
+                    "ArcSight PRO",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
                 return 1;
             }
 
-            Console.WriteLine("[ArcSight] Starting API & WebGL 3D client...");
-            Console.WriteLine("[ArcSight] Browser will open automatically once http://localhost:5173 is ready.");
-            Console.WriteLine("[ArcSight] Keep this window open while training.\n");
-
-            Thread browserThread = new Thread(OpenBrowserWhenReady) { IsBackground = true };
-            browserThread.Start();
-
+            Process serverProcess = null;
             try
             {
-                ProcessStartInfo psi = new ProcessStartInfo
+                ProcessStartInfo serverPsi = new ProcessStartInfo
                 {
-                    FileName = "cmd.exe",
-                    Arguments = "/c npm.cmd run dev",
+                    FileName = "node",
+                    Arguments = "\"" + serverEntry + "\"",
                     WorkingDirectory = baseDir,
-                    UseShellExecute = false
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    WindowStyle = ProcessWindowStyle.Hidden
                 };
+                serverPsi.EnvironmentVariables["PORT"] = ServerPort.ToString();
 
-                _devProcess = Process.Start(psi);
-                if (_devProcess == null)
+                serverProcess = Process.Start(serverPsi);
+                if (serverProcess == null)
                 {
-                    Console.WriteLine("[ERROR] Could not start npm.cmd run dev.");
-                    Console.ReadKey(true);
+                    MessageBox.Show(
+                        "Failed to start ArcSight local engine (Node.js).",
+                        "ArcSight PRO",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
                     return 1;
                 }
 
-                Console.CancelKeyPress += (s, e) =>
+                if (!WaitForServer(15000))
                 {
-                    try
-                    {
-                        if (_devProcess != null && !_devProcess.HasExited)
-                        {
-                            _devProcess.Kill();
-                        }
-                    }
-                    catch { }
+                    MessageBox.Show(
+                        "ArcSight local server did not respond on port " + ServerPort + ".",
+                        "ArcSight PRO",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
+                    return 1;
+                }
+
+                string appUrl = "http://localhost:" + ServerPort;
+                string browserExe = FindDesktopWebViewHost();
+                if (browserExe == null)
+                {
+                    Process.Start(new ProcessStartInfo(appUrl) { UseShellExecute = true });
+                    serverProcess.WaitForExit();
+                    return 0;
+                }
+
+                string profileDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "ArcSight",
+                    "AppProfile"
+                );
+                Directory.CreateDirectory(profileDir);
+
+                ProcessStartInfo appPsi = new ProcessStartInfo
+                {
+                    FileName = browserExe,
+                    Arguments = string.Format(
+                        "--app={0} --user-data-dir=\"{1}\" --window-size=1440,900 --no-first-run --no-default-browser-check",
+                        appUrl,
+                        profileDir
+                    ),
+                    UseShellExecute = false
                 };
 
-                _devProcess.WaitForExit();
-                if (_devProcess.ExitCode != 0)
+                Process appProcess = Process.Start(appPsi);
+                if (appProcess != null)
                 {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("\n[ERROR] ArcSight exited with code " + _devProcess.ExitCode);
-                    Console.ResetColor();
-                    Console.WriteLine("Press any key to exit...");
-                    Console.ReadKey(true);
+                    appProcess.WaitForExit();
                 }
-                return _devProcess.ExitCode;
+
+                return 0;
             }
             catch (Exception ex)
             {
-                Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine("[ERROR] Failed to launch ArcSight: " + ex.Message);
-                Console.WriteLine("Make sure Node.js >= 22.5.0 and npm are installed and on PATH.");
-                Console.ResetColor();
-                Console.WriteLine("Press any key to exit...");
-                Console.ReadKey(true);
+                MessageBox.Show(
+                    "Failed to launch ArcSight PRO:\n" + ex.Message + "\n\nMake sure Node.js >= 22.5.0 is installed.",
+                    "ArcSight PRO",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
                 return 1;
+            }
+            finally
+            {
+                try
+                {
+                    if (serverProcess != null && !serverProcess.HasExited)
+                    {
+                        serverProcess.Kill();
+                    }
+                }
+                catch { }
             }
         }
 
-        private static void OpenBrowserWhenReady()
+        private static string FindDesktopWebViewHost()
         {
-            for (int i = 0; i < 40; i++)
+            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+            string[] candidates = new[]
             {
-                Thread.Sleep(500);
-                if (IsPortOpen("::1", 5173) || IsPortOpen("127.0.0.1", 5173))
+                Path.Combine(pf86, "Microsoft", "Edge", "Application", "msedge.exe"),
+                Path.Combine(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+                Path.Combine(pf, "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(pf86, "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(local, "Google", "Chrome", "Application", "chrome.exe")
+            };
+
+            foreach (string path in candidates)
+            {
+                if (!string.IsNullOrEmpty(path) && File.Exists(path))
                 {
-                    try
-                    {
-                        Console.WriteLine("[ArcSight] Opening http://localhost:5173 ...");
-                        Process.Start(new ProcessStartInfo
-                        {
-                            FileName = "cmd.exe",
-                            Arguments = "/c start \"\" \"http://localhost:5173\"",
-                            CreateNoWindow = true,
-                            UseShellExecute = false
-                        });
-                    }
-                    catch { }
-                    return;
+                    return path;
                 }
             }
+            return null;
+        }
+
+        private static bool WaitForServer(int timeoutMs)
+        {
+            int attempts = timeoutMs / 150;
+            for (int i = 0; i < attempts; i++)
+            {
+                if (IsPortOpen("::1", ServerPort) || IsPortOpen("127.0.0.1", ServerPort))
+                {
+                    return true;
+                }
+                Thread.Sleep(150);
+            }
+            return false;
         }
 
         private static bool IsPortOpen(string host, int port)
         {
             try
             {
-                AddressFamily family = host.Contains(":") ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
+                AddressFamily family = host.Contains(":")
+                    ? AddressFamily.InterNetworkV6
+                    : AddressFamily.InterNetwork;
                 using (TcpClient client = new TcpClient(family))
                 {
                     IAsyncResult res = client.BeginConnect(host, port, null, null);
-                    bool success = res.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(250));
+                    bool success = res.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(150));
                     if (!success) return false;
                     client.EndConnect(res);
                     return true;

@@ -246,122 +246,155 @@ class TacticalSoundEngine {
     outGain.connect(ctx.destination);
 
     if (profile === 'silenced') {
-      // Suppressed Phantom / USP-S: tight chamber punch + pressurized baffle "thwip" + bolt click
+      // M4A1-S / Phantom: tight muted chamber punch + crisp suppressed air "chuff" + fast bolt tick
       const punch = ctx.createOscillator();
       const punchGain = ctx.createGain();
       punch.type = 'triangle';
-      punch.frequency.setValueAtTime(255 * jitter, now);
-      punch.frequency.exponentialRampToValueAtTime(58, now + 0.042);
+      punch.frequency.setValueAtTime(240 * jitter, now);
+      punch.frequency.exponentialRampToValueAtTime(75, now + 0.042);
 
       punchGain.gain.setValueAtTime(0.001, now);
-      punchGain.gain.linearRampToValueAtTime(0.48, now + 0.002);
-      punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      punchGain.gain.linearRampToValueAtTime(0.45, now + 0.002);
+      punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
       punch.connect(punchGain);
       punchGain.connect(shaper);
       punch.start(now);
-      punch.stop(now + 0.055);
+      punch.stop(now + 0.052);
 
       const gas = ctx.createBufferSource();
       gas.buffer = noiseBuf;
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(3100 * jitter, now);
-      bp.frequency.exponentialRampToValueAtTime(920, now + 0.065);
-      bp.Q.setValueAtTime(1.3, now);
+      bp.frequency.setValueAtTime(3600 * jitter, now);
+      bp.frequency.exponentialRampToValueAtTime(1250, now + 0.045);
+      bp.Q.setValueAtTime(1.6, now);
 
       const gasGain = ctx.createGain();
       gasGain.gain.setValueAtTime(0.001, now);
-      gasGain.gain.linearRampToValueAtTime(0.62, now + 0.002);
-      gasGain.gain.exponentialRampToValueAtTime(0.001, now + 0.072);
+      gasGain.gain.linearRampToValueAtTime(0.72, now + 0.0015);
+      gasGain.gain.exponentialRampToValueAtTime(0.001, now + 0.052);
 
       gas.connect(bp);
       bp.connect(gasGain);
       gasGain.connect(shaper);
       gas.start(now);
-      gas.stop(now + 0.08);
+      gas.stop(now + 0.06);
 
-      // Mechanical slide click
-      this.playBoltSnap(ctx, now + 0.011, 2700, 0.16 * gainScale);
+      this.playBoltSnap(ctx, now + 0.009, 3600, 0.2 * gainScale);
       return;
     }
 
     if (profile === 'rifle') {
-      // Vandal / AK-47: chest kick + gunpowder crack + warm tail
+      // CS AK-47 / Vandal: heavy chest thump + aggressive saturated mid "BARK" + sharp crack + bolt clack
       const kick = ctx.createOscillator();
       const kickGain = ctx.createGain();
-      kick.type = 'sine';
-      kick.frequency.setValueAtTime(195 * jitter, now);
-      kick.frequency.exponentialRampToValueAtTime(44, now + 0.068);
+      kick.type = 'sawtooth';
+      kick.frequency.setValueAtTime(175 * jitter, now);
+      kick.frequency.exponentialRampToValueAtTime(46, now + 0.082);
+
+      const kickLp = ctx.createBiquadFilter();
+      kickLp.type = 'lowpass';
+      kickLp.frequency.setValueAtTime(520, now);
 
       kickGain.gain.setValueAtTime(0.001, now);
-      kickGain.gain.linearRampToValueAtTime(0.65, now + 0.002);
-      kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.078);
-      kick.connect(kickGain);
+      kickGain.gain.linearRampToValueAtTime(0.78, now + 0.002);
+      kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      kick.connect(kickLp);
+      kickLp.connect(kickGain);
       kickGain.connect(shaper);
       kick.start(now);
-      kick.stop(now + 0.082);
+      kick.stop(now + 0.095);
 
-      const blast = ctx.createBufferSource();
-      blast.buffer = noiseBuf;
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.setValueAtTime(115, now);
+      // Iconic AK mid-bark
+      const bark = ctx.createBufferSource();
+      bark.buffer = noiseBuf;
+      const barkBp = ctx.createBiquadFilter();
+      barkBp.type = 'bandpass';
+      barkBp.frequency.setValueAtTime(1450 * jitter, now);
+      barkBp.frequency.exponentialRampToValueAtTime(680, now + 0.11);
+      barkBp.Q.setValueAtTime(0.95, now);
 
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(5800 * jitter, now);
-      lp.frequency.exponentialRampToValueAtTime(420, now + 0.145);
+      const barkGain = ctx.createGain();
+      barkGain.gain.setValueAtTime(0.001, now);
+      barkGain.gain.linearRampToValueAtTime(0.95, now + 0.002);
+      barkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.125);
+      bark.connect(barkBp);
+      barkBp.connect(barkGain);
+      barkGain.connect(shaper);
+      bark.start(now);
+      bark.stop(now + 0.13);
 
-      const blastGain = ctx.createGain();
-      blastGain.gain.setValueAtTime(0.001, now);
-      blastGain.gain.linearRampToValueAtTime(0.75, now + 0.002);
-      blastGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      // High-freq muzzle crack
+      const crack = ctx.createBufferSource();
+      crack.buffer = noiseBuf;
+      const crackHp = ctx.createBiquadFilter();
+      crackHp.type = 'highpass';
+      crackHp.frequency.setValueAtTime(2800, now);
+      const crackGain = ctx.createGain();
+      crackGain.gain.setValueAtTime(0.001, now);
+      crackGain.gain.linearRampToValueAtTime(0.55, now + 0.001);
+      crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+      crack.connect(crackHp);
+      crackHp.connect(crackGain);
+      crackGain.connect(shaper);
+      crack.start(now);
+      crack.stop(now + 0.038);
 
-      blast.connect(hp);
-      hp.connect(lp);
-      lp.connect(blastGain);
-      blastGain.connect(shaper);
-      blast.start(now);
-      blast.stop(now + 0.17);
-
-      this.playBoltSnap(ctx, now + 0.016, 2100, 0.18 * gainScale);
+      this.playBoltSnap(ctx, now + 0.014, 2900, 0.24 * gainScale);
       return;
     }
 
-    // Heavy: Sheriff / Deagle / AWP cannon shot
+    // Heavy: CS Desert Eagle / Sheriff hand-cannon boom + metallic slide snap + range tail
     const cannon = ctx.createOscillator();
     const cannonGain = ctx.createGain();
     cannon.type = 'sine';
-    cannon.frequency.setValueAtTime(160 * jitter, now);
-    cannon.frequency.exponentialRampToValueAtTime(35, now + 0.105);
+    cannon.frequency.setValueAtTime(145 * jitter, now);
+    cannon.frequency.exponentialRampToValueAtTime(32, now + 0.14);
 
     cannonGain.gain.setValueAtTime(0.001, now);
-    cannonGain.gain.linearRampToValueAtTime(0.82, now + 0.002);
-    cannonGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    cannonGain.gain.linearRampToValueAtTime(0.95, now + 0.002);
+    cannonGain.gain.exponentialRampToValueAtTime(0.001, now + 0.155);
     cannon.connect(cannonGain);
     cannonGain.connect(shaper);
     cannon.start(now);
-    cannon.stop(now + 0.13);
+    cannon.stop(now + 0.16);
 
-    const boom = ctx.createBufferSource();
-    boom.buffer = noiseBuf;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(6500 * jitter, now);
-    lp.frequency.exponentialRampToValueAtTime(310, now + 0.23);
+    const crack = ctx.createBufferSource();
+    crack.buffer = noiseBuf;
+    const crackBp = ctx.createBiquadFilter();
+    crackBp.type = 'bandpass';
+    crackBp.frequency.setValueAtTime(2150 * jitter, now);
+    crackBp.frequency.exponentialRampToValueAtTime(750, now + 0.13);
+    crackBp.Q.setValueAtTime(0.85, now);
 
-    const boomGain = ctx.createGain();
-    boomGain.gain.setValueAtTime(0.001, now);
-    boomGain.gain.linearRampToValueAtTime(0.85, now + 0.003);
-    boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    const crackGain = ctx.createGain();
+    crackGain.gain.setValueAtTime(0.001, now);
+    crackGain.gain.linearRampToValueAtTime(1.0, now + 0.002);
+    crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.145);
+    crack.connect(crackBp);
+    crackBp.connect(crackGain);
+    crackGain.connect(shaper);
+    crack.start(now);
+    crack.stop(now + 0.155);
 
-    boom.connect(lp);
-    lp.connect(boomGain);
-    boomGain.connect(shaper);
-    boom.start(now);
-    boom.stop(now + 0.26);
+    const tail = ctx.createBufferSource();
+    tail.buffer = noiseBuf;
+    const tailLp = ctx.createBiquadFilter();
+    tailLp.type = 'lowpass';
+    tailLp.frequency.setValueAtTime(3400 * jitter, now);
+    tailLp.frequency.exponentialRampToValueAtTime(260, now + 0.22);
 
-    this.playBoltSnap(ctx, now + 0.022, 1850, 0.2 * gainScale);
+    const tailGain = ctx.createGain();
+    tailGain.gain.setValueAtTime(0.001, now);
+    tailGain.gain.linearRampToValueAtTime(0.6, now + 0.005);
+    tailGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+    tail.connect(tailLp);
+    tailLp.connect(tailGain);
+    tailGain.connect(shaper);
+    tail.start(now);
+    tail.stop(now + 0.24);
+
+    this.playBoltSnap(ctx, now + 0.018, 4600, 0.26 * gainScale);
   }
 
   private playBoltSnap(ctx: AudioContext, startTime: number, freq: number, peakGain: number): void {

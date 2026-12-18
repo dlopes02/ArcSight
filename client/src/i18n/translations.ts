@@ -402,9 +402,9 @@ export const translations: Record<Language, Translations> = {
         counterstrafe: { label: 'Counter-Strafe', desc: 'A/D + parar para atirar' }
       },
       weapons: {
-        silenced: { label: 'Phantom / USP-S', sub: 'Silenciada tática' },
+        silenced: { label: 'Phantom / M4A1-S', sub: 'Rifle silenciada' },
         rifle: { label: 'Vandal / AK-47', sub: 'Rifle de assalto' },
-        heavy: { label: 'Sheriff / AWP', sub: 'Calibre pesado' }
+        heavy: { label: 'Sheriff / DEAGLE', sub: 'Calibre pesado' }
       },
       targetSizes: {
         small: 'Pro (1.2x pts)',
@@ -707,9 +707,9 @@ export const translations: Record<Language, Translations> = {
         counterstrafe: { label: 'Counter-Strafe', desc: 'A/D stop-and-shoot' }
       },
       weapons: {
-        silenced: { label: 'Phantom / USP-S', sub: 'Tactical silenced' },
+        silenced: { label: 'Phantom / M4A1-S', sub: 'Silenced rifle' },
         rifle: { label: 'Vandal / AK-47', sub: 'Assault rifle' },
-        heavy: { label: 'Sheriff / AWP', sub: 'Heavy caliber' }
+        heavy: { label: 'Sheriff / DEAGLE', sub: 'Heavy caliber' }
       },
       targetSizes: {
         small: 'Pro (1.2x pts)',

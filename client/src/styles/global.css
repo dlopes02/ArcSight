@@ -2022,3 +2022,17 @@ a:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.brand-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.brand-btn:hover {
+  opacity: 0.9;
+}

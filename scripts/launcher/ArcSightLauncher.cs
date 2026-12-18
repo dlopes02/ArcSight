@@ -43,8 +43,8 @@ namespace ArcSightLauncher
             {
                 ProcessStartInfo psi = new ProcessStartInfo
                 {
-                    FileName = "npm.cmd",
-                    Arguments = "run dev",
+                    FileName = "cmd.exe",
+                    Arguments = "/c npm.cmd run dev",
                     WorkingDirectory = baseDir,
                     UseShellExecute = false
                 };
@@ -70,6 +70,14 @@ namespace ArcSightLauncher
                 };
 
                 _devProcess.WaitForExit();
+                if (_devProcess.ExitCode != 0)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine("\n[ERROR] ArcSight exited with code " + _devProcess.ExitCode);
+                    Console.ResetColor();
+                    Console.WriteLine("Press any key to exit...");
+                    Console.ReadKey(true);
+                }
                 return _devProcess.ExitCode;
             }
             catch (Exception ex)

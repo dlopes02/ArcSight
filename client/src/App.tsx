@@ -267,7 +267,12 @@ export function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
+        <button
+          type="button"
+          className="brand brand-btn"
+          onClick={() => setActiveTab('hub')}
+          title={language === 'pt' ? 'Voltar ao Hub inicial' : 'Return to Home Hub'}
+        >
           <div className="brand-mark" aria-hidden="true">
             <Crosshair size={20} />
           </div>
@@ -278,7 +283,7 @@ export function App() {
             </div>
             <span>{t.brand.subtitle}</span>
           </div>
-        </div>
+        </button>
 
         <nav className="main-nav" aria-label={t.nav.ariaLabel}>
           <button

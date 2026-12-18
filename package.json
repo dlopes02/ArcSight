@@ -9,6 +9,7 @@
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
     "build": "npm --prefix server run build && npm --prefix client run build",
+    "build:standalone": "powershell -ExecutionPolicy Bypass -File scripts/build-standalone.ps1",
     "start": "npm --prefix server run start",
     "test": "npm --prefix server run test"
   },

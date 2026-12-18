@@ -1,11 +1,12 @@
 import { loadAppSettings, loadArenaSettings } from '../utils/storage';
 
 export type WeaponProfile = 'silenced' | 'rifle' | 'heavy';
+export type HitSoundProfile = 'light' | 'normal' | 'heavy';
 
 const TACTICAL_DRONES: number[][] = [
-  [55.0, 82.41, 110.0], // A1 + E2 + A2
-  [49.0, 73.42, 98.0],  // G1 + D2 + G2
-  [51.91, 77.78, 103.83] // G#1 + D#2 + G#2
+  [110.0, 164.81, 220.0, 261.63],
+  [98.0, 146.83, 196.0, 246.94],
+  [103.83, 155.56, 207.65, 261.63]
 ];
 
 class TacticalSoundEngine {
@@ -17,6 +18,7 @@ class TacticalSoundEngine {
   public sfxEnabled = true;
   public ambientEnabled = true;
   public weaponProfile: WeaponProfile = 'silenced';
+  public hitProfile: HitSoundProfile = 'normal';
 
   private ambientGain: GainNode | null = null;
   private ambientFilter: BiquadFilterNode | null = null;
@@ -33,6 +35,7 @@ class TacticalSoundEngine {
     this.ambientEnabled = appPrefs.ambientOn;
     this.sfxEnabled = arenaPrefs.sfxOn;
     this.weaponProfile = arenaPrefs.weapon;
+    this.hitProfile = arenaPrefs.hitSound;
     this.bindFirstGestureUnlock();
   }
 
@@ -150,18 +153,23 @@ class TacticalSoundEngine {
     const ctx = this.getOrCreateContext();
     if (!ctx) return;
 
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
     if (next) {
       if (!this.ambientRunning) {
         this.startAmbientLoop();
       } else if (this.ambientGain) {
         const now = ctx.currentTime;
         this.ambientGain.gain.cancelScheduledValues(now);
-        this.ambientGain.gain.setTargetAtTime(0.11, now, 0.35);
+        this.ambientGain.gain.setTargetAtTime(0.24, now, 0.3);
+        this.scheduleNextTacticalPulse();
       }
     } else if (this.ambientGain) {
       const now = ctx.currentTime;
       this.ambientGain.gain.cancelScheduledValues(now);
-      this.ambientGain.gain.setTargetAtTime(0.0001, now, 0.25);
+      this.ambientGain.gain.setTargetAtTime(0.0001, now, 0.2);
     }
   }
 
@@ -172,18 +180,18 @@ class TacticalSoundEngine {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(260, ctx.currentTime);
-    filter.Q.setValueAtTime(0.7, ctx.currentTime);
+    filter.frequency.setValueAtTime(650, ctx.currentTime);
+    filter.Q.setValueAtTime(0.65, ctx.currentTime);
 
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    masterGain.gain.setTargetAtTime(this.ambientEnabled ? 0.11 : 0.0001, ctx.currentTime, 0.6);
+    masterGain.gain.setTargetAtTime(this.ambientEnabled ? 0.24 : 0.0001, ctx.currentTime, 0.45);
 
     const lfo = ctx.createOscillator();
     const lfoDepth = ctx.createGain();
     lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(0.09, ctx.currentTime);
-    lfoDepth.gain.setValueAtTime(55, ctx.currentTime);
+    lfo.frequency.setValueAtTime(0.08, ctx.currentTime);
+    lfoDepth.gain.setValueAtTime(140, ctx.currentTime);
 
     lfo.connect(lfoDepth);
     lfoDepth.connect(filter.frequency);
@@ -196,7 +204,7 @@ class TacticalSoundEngine {
     roomSource.buffer = this.getAmbientNoiseBuffer(ctx);
     roomSource.loop = true;
     const roomGain = ctx.createGain();
-    roomGain.gain.setValueAtTime(0.38, ctx.currentTime);
+    roomGain.gain.setValueAtTime(0.26, ctx.currentTime);
     roomSource.connect(roomGain);
     roomGain.connect(filter);
     roomSource.start();
@@ -225,18 +233,18 @@ class TacticalSoundEngine {
     this.chordIndex += 1;
 
     const now = ctx.currentTime;
-    const perVoicePeak = 0.24 / notes.length;
+    const perVoicePeak = 0.42 / notes.length;
 
-    // Layer 2: Competitive focus sub-drone
+    // Layer 2: Audible competitive focus drone
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const voiceEnv = ctx.createGain();
-      osc.type = idx === 2 ? 'triangle' : 'sine';
+      osc.type = idx % 2 === 0 ? 'triangle' : 'sawtooth';
       osc.frequency.setValueAtTime(freq, now);
-      if (idx === 2) osc.detune.setValueAtTime(4, now);
+      if (idx === 2) osc.detune.setValueAtTime(5, now);
 
       voiceEnv.gain.setValueAtTime(0.0001, now);
-      voiceEnv.gain.linearRampToValueAtTime(perVoicePeak, now + 1.8);
+      voiceEnv.gain.linearRampToValueAtTime(perVoicePeak, now + 1.4);
       voiceEnv.gain.setValueAtTime(perVoicePeak, now + 4.4);
       voiceEnv.gain.linearRampToValueAtTime(0.0001, now + 6.6);
 
@@ -246,7 +254,23 @@ class TacticalSoundEngine {
       osc.stop(now + 6.8);
     });
 
-    // Layer 3: Subtle tactical HUD/sonar ping every ~12s
+    // Layer 3: Subtle rhythmic tactical pulse every 1.5s
+    for (let step = 0; step < 4; step++) {
+      const t = now + step * 1.5;
+      const pulseOsc = ctx.createOscillator();
+      const pulseGain = ctx.createGain();
+      pulseOsc.type = 'sine';
+      pulseOsc.frequency.setValueAtTime(step === 0 ? 110 : 82.41, t);
+      pulseGain.gain.setValueAtTime(0.0001, t);
+      pulseGain.gain.linearRampToValueAtTime(0.11, t + 0.04);
+      pulseGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      pulseOsc.connect(pulseGain);
+      pulseGain.connect(filter);
+      pulseOsc.start(t);
+      pulseOsc.stop(t + 0.6);
+    }
+
+    // Layer 4: Subtle tactical HUD/sonar ping every ~12s
     if (cycle % 2 === 1) {
       const ping1 = ctx.createOscillator();
       const pingGain = ctx.createGain();
@@ -255,7 +279,7 @@ class TacticalSoundEngine {
       ping1.frequency.setValueAtTime(990, now + 1.32);
 
       pingGain.gain.setValueAtTime(0.0001, now + 1.18);
-      pingGain.gain.linearRampToValueAtTime(0.035, now + 1.21);
+      pingGain.gain.linearRampToValueAtTime(0.08, now + 1.21);
       pingGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
 
       ping1.connect(pingGain);
@@ -460,48 +484,123 @@ class TacticalSoundEngine {
     const start = ctx.currentTime + 0.008;
     const jitter = 0.98 + Math.random() * 0.04;
 
-    // Armor crunch transient
+    if (this.hitProfile === 'light') {
+      // Light: crisp, delicate glassy pop/tick
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1650 * jitter, start);
+      osc.frequency.exponentialRampToValueAtTime(2250 * jitter, start + 0.036);
+
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.linearRampToValueAtTime(0.18, start + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0008, start + 0.042);
+
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.046);
+      return;
+    }
+
+    if (this.hitProfile === 'heavy') {
+      // Heavy: deep sub-punch + heavy steel crunch
+      const sub = ctx.createOscillator();
+      const subG = ctx.createGain();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(185 * jitter, start);
+      sub.frequency.exponentialRampToValueAtTime(64, start + 0.095);
+
+      subG.gain.setValueAtTime(0.001, start);
+      subG.gain.linearRampToValueAtTime(0.34, start + 0.003);
+      subG.gain.exponentialRampToValueAtTime(0.001, start + 0.105);
+      sub.connect(subG);
+      subG.connect(ctx.destination);
+      sub.start(start);
+      sub.stop(start + 0.11);
+
+      const ring = ctx.createOscillator();
+      const ringG = ctx.createGain();
+      ring.type = 'sine';
+      ring.frequency.setValueAtTime(680 * jitter, start);
+      ring.frequency.exponentialRampToValueAtTime(420, start + 0.08);
+      ringG.gain.setValueAtTime(0.001, start);
+      ringG.gain.linearRampToValueAtTime(0.14, start + 0.002);
+      ringG.gain.exponentialRampToValueAtTime(0.001, start + 0.09);
+      ring.connect(ringG);
+      ringG.connect(ctx.destination);
+      ring.start(start);
+      ring.stop(start + 0.095);
+
+      const crunch = ctx.createBufferSource();
+      crunch.buffer = this.getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1350 * jitter, start);
+      bp.Q.setValueAtTime(1.4, start);
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(0.001, start);
+      cg.gain.linearRampToValueAtTime(0.2, start + 0.002);
+      cg.gain.exponentialRampToValueAtTime(0.001, start + 0.065);
+      crunch.connect(bp);
+      bp.connect(cg);
+      cg.connect(ctx.destination);
+      crunch.start(start);
+      crunch.stop(start + 0.07);
+      return;
+    }
+
+    // Normal: tactical metallic "chk-dink"
     const crunch = ctx.createBufferSource();
     crunch.buffer = this.getNoiseBuffer(ctx);
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(2350 * jitter, start);
+    bp.frequency.setValueAtTime(2200 * jitter, start);
     bp.Q.setValueAtTime(1.8, start);
 
     const crunchGain = ctx.createGain();
     crunchGain.gain.setValueAtTime(0.001, start);
-    crunchGain.gain.linearRampToValueAtTime(0.14, start + 0.002);
-    crunchGain.gain.exponentialRampToValueAtTime(0.001, start + 0.038);
+    crunchGain.gain.linearRampToValueAtTime(0.16, start + 0.002);
+    crunchGain.gain.exponentialRampToValueAtTime(0.001, start + 0.042);
 
     crunch.connect(bp);
     bp.connect(crunchGain);
     crunchGain.connect(ctx.destination);
     crunch.start(start);
-    crunch.stop(start + 0.042);
+    crunch.stop(start + 0.046);
 
-    // Subtle damped metallic headshot "dink" (low-passed so it's tactile, never shrill)
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(2600, start);
+    lp.frequency.setValueAtTime(2700, start);
     lp.connect(ctx.destination);
 
-    [1380 * jitter, 2090 * jitter].forEach((freq, i) => {
+    [1180 * jitter, 1920 * jitter].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.92, start + 0.048);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.92, start + 0.058);
 
-      const peak = i === 0 ? 0.065 : 0.04;
+      const peak = i === 0 ? 0.12 : 0.075;
       g.gain.setValueAtTime(0.0001, start);
       g.gain.linearRampToValueAtTime(peak, start + 0.002);
-      g.gain.exponentialRampToValueAtTime(0.0008, start + 0.052);
+      g.gain.exponentialRampToValueAtTime(0.0008, start + 0.064);
 
       osc.connect(g);
       g.connect(lp);
       osc.start(start);
-      osc.stop(start + 0.056);
+      osc.stop(start + 0.068);
     });
+  }
+
+  public setHitProfile(profile: HitSoundProfile, preview = false): void {
+    this.hitProfile = profile;
+    if (preview) {
+      const ctx = this.ensureSfxContext();
+      if (ctx) {
+        this.playTargetImpact(ctx);
+      }
+    }
   }
 
   public setWeaponProfile(profile: WeaponProfile, preview = false): void {

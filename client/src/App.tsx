@@ -495,7 +495,14 @@ export function App() {
       </main>
 
       <footer className="footer">
-        <span>{t.app.footerText}</span>
+        <div className="footer-left">
+          <span>{t.app.footerText}</span>
+          <span className="footer-disclaimer">
+            {language === 'pt'
+              ? 'ArcSight é um projeto independente e não é afiliado à State Space Labs (Aimlabs), Riot Games ou Valve.'
+              : 'ArcSight is an independent project and is not affiliated with State Space Labs (Aimlabs), Riot Games, or Valve.'}
+          </span>
+        </div>
         <a href="https://github.com/dlopes02/arcsight" target="_blank" rel="noreferrer">
           GitHub · dlopes02/arcsight
         </a>

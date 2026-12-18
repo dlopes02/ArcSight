@@ -2263,3 +2263,15 @@ a:focus-visible {
   flex-direction: column;
   gap: 2px;
 }
+
+.footer-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.footer-disclaimer {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  opacity: 0.85;
+}

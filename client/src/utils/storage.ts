@@ -4,7 +4,7 @@ import type {
   TargetSizePreset,
   TrainingMode
 } from '../types';
-import type { WeaponProfile } from '../engine/sound';
+import type { HitSoundProfile, WeaponProfile } from '../engine/sound';
 
 const APP_SETTINGS_KEY = 'arcsight:settings:v1';
 const ARENA_SETTINGS_KEY = 'arcsight:arena:v1';
@@ -23,6 +23,7 @@ export interface CachedAppSettings {
 export interface CachedArenaSettings {
   mode: TrainingMode;
   weapon: WeaponProfile;
+  hitSound: HitSoundProfile;
   sfxOn: boolean;
   playerName: string;
   durationSec: number;
@@ -56,6 +57,7 @@ export const DEFAULT_APP_SETTINGS: CachedAppSettings = {
 export const DEFAULT_ARENA_SETTINGS: CachedArenaSettings = {
   mode: 'gridshot',
   weapon: 'silenced',
+  hitSound: 'normal',
   sfxOn: true,
   playerName: 'Player',
   durationSec: 30,
@@ -167,6 +169,7 @@ export function loadArenaSettings(): CachedArenaSettings {
       'counterstrafe'
     ];
     const validWeapons: WeaponProfile[] = ['silenced', 'rifle', 'heavy'];
+    const validHitSounds: HitSoundProfile[] = ['light', 'normal', 'heavy'];
     const validDurations = [15, 30, 60];
     const validSizes: TargetSizePreset[] = ['small', 'normal', 'large'];
     const validThemes: ArenaTheme[] = ['cyber', 'tactical', 'crimson'];
@@ -180,6 +183,10 @@ export function loadArenaSettings(): CachedArenaSettings {
         parsed.weapon && validWeapons.includes(parsed.weapon)
           ? parsed.weapon
           : DEFAULT_ARENA_SETTINGS.weapon,
+      hitSound:
+        parsed.hitSound && validHitSounds.includes(parsed.hitSound)
+          ? parsed.hitSound
+          : DEFAULT_ARENA_SETTINGS.hitSound,
       sfxOn:
         typeof parsed.sfxOn === 'boolean' ? parsed.sfxOn : DEFAULT_ARENA_SETTINGS.sfxOn,
       playerName:

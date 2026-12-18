@@ -15,7 +15,7 @@ import {
   Flame
 } from 'lucide-react';
 import { AimArenaEngine } from '../engine/AimArenaEngine';
-import { soundEngine, type WeaponProfile } from '../engine/sound';
+import { soundEngine, type HitSoundProfile, type WeaponProfile } from '../engine/sound';
 import { CROSSHAIR_PRESETS } from '../domain/proPresets';
 import type { WarmupPlaylist } from '../domain/playlists';
 import {
@@ -144,6 +144,7 @@ export function Arena3D({
   );
   const [soundOn, setSoundOn] = useState(initialArena.sfxOn);
   const [weapon, setWeapon] = useState<WeaponProfile>(initialArena.weapon);
+  const [hitSound, setHitSound] = useState<HitSoundProfile>(initialArena.hitSound);
   const [durationSec, setDurationSec] = useState<number>(
     activePlaylist?.steps[playlistStepIdx]?.durationSec ?? initialArena.durationSec
   );
@@ -176,6 +177,7 @@ export function Arena3D({
     saveArenaSettings({
       mode,
       weapon,
+      hitSound,
       sfxOn: soundOn,
       playerName,
       durationSec,
@@ -189,6 +191,7 @@ export function Arena3D({
   }, [
     mode,
     weapon,
+    hitSound,
     soundOn,
     playerName,
     durationSec,
@@ -323,6 +326,15 @@ export function Arena3D({
       soundEngine.sfxEnabled = true;
     }
     soundEngine.setWeaponProfile(profile, true);
+  };
+
+  const handleSelectHitSound = (profile: HitSoundProfile) => {
+    setHitSound(profile);
+    if (!soundOn) {
+      setSoundOn(true);
+      soundEngine.sfxEnabled = true;
+    }
+    soundEngine.setHitProfile(profile, true);
   };
 
   const handleStart = () => {
@@ -797,6 +809,43 @@ export function Arena3D({
               <span>{t.arena.weapons[wId].sub}</span>
             </button>
           ))}
+        </div>
+
+        <div className="field" style={{ marginTop: 12 }}>
+          <span>{pt ? 'Som do Alvo (Acerto)' : 'Target Hit Sound'}</span>
+          <div className="weapon-list" role="radiogroup" aria-label={pt ? 'Som do alvo' : 'Target hit sound'}>
+            {(
+              [
+                {
+                  id: 'light' as HitSoundProfile,
+                  label: pt ? 'Leve' : 'Light',
+                  sub: pt ? 'Pop cristalino rápido' : 'Crisp soft pop'
+                },
+                {
+                  id: 'normal' as HitSoundProfile,
+                  label: pt ? 'Normal' : 'Normal',
+                  sub: pt ? 'Dink metálico tático' : 'Tactical metallic dink'
+                },
+                {
+                  id: 'heavy' as HitSoundProfile,
+                  label: pt ? 'Grave' : 'Heavy',
+                  sub: pt ? 'Impacto pesado profundo' : 'Deep heavy thud'
+                }
+              ]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={hitSound === opt.id}
+                className={`weapon-btn ${hitSound === opt.id ? 'weapon-btn-active' : ''}`}
+                onClick={() => handleSelectHitSound(opt.id)}
+              >
+                <strong>{opt.label}</strong>
+                <span>{opt.sub}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <hr className="panel-divider" />

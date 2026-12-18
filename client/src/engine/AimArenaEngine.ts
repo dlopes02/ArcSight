@@ -225,8 +225,11 @@ export class AimArenaEngine {
       antialias: true,
       powerPreference: 'high-performance'
     });
-    this.renderer.setSize(width, height);
+    this.renderer.setSize(width, height, false);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    this.renderer.domElement.style.display = 'block';
     this.container.appendChild(this.renderer.domElement);
 
     this.buildArenaRoom();
@@ -895,13 +898,18 @@ export class AimArenaEngine {
     this.camera.aspect = width / height;
     this.camera.fov = this.verticalFovFromHorizontal(this.config.fov, width / height);
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width, height);
+    this.renderer.setSize(width, height, false);
+  };
+
+  private handleFullscreenChange = (): void => {
+    this.handleResize();
+    requestAnimationFrame(() => this.handleResize());
   };
 
   private bindEvents(): void {
     document.addEventListener('mousemove', this.handlePointerMove);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
-    document.addEventListener('fullscreenchange', this.handleResize);
+    document.addEventListener('fullscreenchange', this.handleFullscreenChange);
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     this.renderer.domElement.addEventListener('mousedown', this.handleMouseDown);
@@ -1144,7 +1152,7 @@ export class AimArenaEngine {
 
     document.removeEventListener('mousemove', this.handlePointerMove);
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
-    document.removeEventListener('fullscreenchange', this.handleResize);
+    document.removeEventListener('fullscreenchange', this.handleFullscreenChange);
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     this.renderer.domElement.removeEventListener('mousedown', this.handleMouseDown);

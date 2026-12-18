@@ -108,6 +108,7 @@ export interface ArenaHudStats {
   state: 'idle' | 'playing' | 'paused' | 'finished';
   score: number;
   timeLeft: number;
+  elapsedSec?: number;
   hits: number;
   shots: number;
   accuracy: number;

@@ -173,7 +173,7 @@ export function loadArenaSettings(): CachedArenaSettings {
     ];
     const validWeapons: WeaponProfile[] = ['silenced', 'rifle', 'heavy'];
     const validHitSounds: HitSoundProfile[] = ['light', 'normal', 'heavy'];
-    const validDurations = [15, 30, 60];
+    const validDurations = [15, 30, 60, 0];
     const validSizes: TargetSizePreset[] = ['small', 'normal', 'large'];
     const validThemes: ArenaTheme[] = ['cyber', 'tactical', 'crimson'];
 

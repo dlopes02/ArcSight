@@ -106,6 +106,7 @@ export class AimArenaEngine {
   private state: ArenaHudStats['state'] = 'idle';
   private score = 0;
   private timeLeft: number;
+  private elapsedSec = 0;
   private hits = 0;
   private shots = 0;
   private streak = 0;
@@ -350,7 +351,8 @@ export class AimArenaEngine {
     >
   ): void {
     const modeChanged = next.mode && next.mode !== this.config.mode;
-    const durationChanged = next.durationSec && next.durationSec !== this.config.durationSec;
+    const durationChanged =
+      next.durationSec !== undefined && next.durationSec !== this.config.durationSec;
     const sizeChanged = next.targetSize && next.targetSize !== this.config.targetSize;
     const scaleChanged =
       next.targetScale !== undefined && next.targetScale !== this.config.targetScale;
@@ -378,6 +380,10 @@ export class AimArenaEngine {
     }
   }
 
+  private isInfiniteDuration(): boolean {
+    return this.config.durationSec <= 0;
+  }
+
   public startOrResume(): void {
     if (this.state === 'finished') {
       this.resetSession();
@@ -387,10 +393,21 @@ export class AimArenaEngine {
     this.emitHud();
   }
 
+  public finishSession(): void {
+    if (this.state === 'idle' || this.state === 'finished') return;
+    this.state = 'finished';
+    soundEngine.playFinish();
+    if (document.pointerLockElement === this.renderer.domElement) {
+      document.exitPointerLock();
+    }
+    this.emitHud();
+  }
+
   public resetSession(): void {
     this.state = 'idle';
     this.score = 0;
     this.timeLeft = this.config.durationSec;
+    this.elapsedSec = 0;
     this.hits = 0;
     this.shots = 0;
     this.streak = 0;
@@ -945,7 +962,8 @@ export class AimArenaEngine {
     this.config.onHudUpdate({
       state: this.state,
       score: this.score,
-      timeLeft: Math.max(0, Math.round(this.timeLeft * 10) / 10),
+      timeLeft: this.isInfiniteDuration() ? 0 : Math.max(0, Math.round(this.timeLeft * 10) / 10),
+      elapsedSec: Math.round(this.elapsedSec * 10) / 10,
       hits: this.hits,
       shots: this.shots,
       accuracy,
@@ -981,7 +999,10 @@ export class AimArenaEngine {
     }
 
     if (this.state === 'playing' && this.isLocked) {
-      this.timeLeft -= dt;
+      this.elapsedSec += dt;
+      if (!this.isInfiniteDuration()) {
+        this.timeLeft -= dt;
+      }
 
       // Reflex mode: expire unshot targets and spawn next after brief cooldown
       if (this.config.mode === 'reflex') {
@@ -1141,7 +1162,7 @@ export class AimArenaEngine {
         this.camera.position.x = this.playerX;
       }
 
-      if (this.timeLeft <= 0) {
+      if (!this.isInfiniteDuration() && this.timeLeft <= 0) {
         this.timeLeft = 0;
         this.state = 'finished';
         soundEngine.playFinish();

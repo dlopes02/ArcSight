@@ -86,7 +86,14 @@ const THEME_IDS: ArenaTheme[] = ['cyber', 'tactical', 'crimson'];
 
 const TARGET_SIZE_IDS: TargetSizePreset[] = ['small', 'normal', 'large'];
 
-const DURATIONS = [15, 30, 60];
+const DURATIONS = [15, 30, 60, 0];
+
+function formatElapsed(sec: number): string {
+  const whole = Math.max(0, Math.floor(sec));
+  const mins = Math.floor(whole / 60);
+  const rem = whole % 60;
+  return `${mins}:${rem.toString().padStart(2, '0')}`;
+}
 
 const CROSSHAIR_COLORS = ['#00f5d4', '#ff4655', '#facc15', '#ffffff', '#a855f7', '#22c55e'];
 
@@ -207,6 +214,7 @@ export function Arena3D({
     state: 'idle',
     score: 0,
     timeLeft: initialArena.durationSec,
+    elapsedSec: 0,
     hits: 0,
     shots: 0,
     accuracy: 100,
@@ -365,8 +373,14 @@ export function Arena3D({
     engineRef.current?.resetSession();
   };
 
-  const rank = computeMatchRank(hud.score, durationSec, hud.accuracy);
-  const kps = (hud.hits / Math.max(durationSec, 1)).toFixed(2);
+  const handleFinish = () => {
+    engineRef.current?.finishSession();
+  };
+
+  const isInfinite = durationSec === 0;
+  const effectiveDuration = isInfinite ? Math.max(Math.round(hud.elapsedSec ?? 0), 1) : durationSec;
+  const rank = computeMatchRank(hud.score, effectiveDuration, hud.accuracy);
+  const kps = (hud.hits / Math.max(effectiveDuration, 1)).toFixed(2);
 
   const handleCopyDiscordShare = async () => {
     const shareUrl =
@@ -377,7 +391,7 @@ export function Arena3D({
       tier: rank.tier,
       title: rank.title,
       mode: mode.toUpperCase(),
-      durationSec,
+      durationSec: effectiveDuration,
       score: hud.score.toLocaleString(numberLocale),
       accuracy: hud.accuracy.toFixed(1),
       reaction: hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : 'N/A',
@@ -509,8 +523,10 @@ export function Arena3D({
                 type="button"
                 className={`chip ${durationSec === d ? 'chip-active' : ''}`}
                 onClick={() => setDurationSec(d)}
+                aria-label={d === 0 ? (pt ? 'Tempo infinito' : 'Infinite time') : `${d}s`}
+                title={d === 0 ? (pt ? 'Tempo infinito (treino livre)' : 'Infinite time (free practice)') : `${d}s`}
               >
-                {d}s
+                {d === 0 ? '∞' : `${d}s`}
               </button>
             ))}
           </div>
@@ -575,7 +591,13 @@ export function Arena3D({
             </div>
             <div className="hud-pill hud-timer">
               <span>{t.arena.hudTime}</span>
-              <strong>{hud.timeLeft.toFixed(1)}s</strong>
+              <strong>
+                {isInfinite
+                  ? (hud.elapsedSec ?? 0) > 0
+                    ? `∞ · ${formatElapsed(hud.elapsedSec ?? 0)}`
+                    : '∞'
+                  : `${hud.timeLeft.toFixed(1)}s`}
+              </strong>
             </div>
             <div className="hud-pill">
               <span>{t.arena.hudAccuracy}</span>
@@ -654,6 +676,12 @@ export function Arena3D({
                   >
                     <Maximize2 size={15} />
                     {pt ? 'Tela Cheia' : 'Fullscreen'}
+                  </button>
+                )}
+                {isInfinite && hud.state === 'paused' && (hud.elapsedSec ?? 0) > 0 && (
+                  <button type="button" className="btn-ghost" onClick={handleFinish}>
+                    <Trophy size={15} />
+                    {pt ? 'Terminar' : 'Finish'}
                   </button>
                 )}
               </div>
@@ -742,7 +770,13 @@ export function Arena3D({
                   {discordCopied ? t.arena.discordCopied : t.arena.discordShare}
                 </button>
 
-                {!scoreSaved ? (
+                {isInfinite ? (
+                  <p className="save-feedback">
+                    {pt
+                      ? 'Modo infinito (∞) — treino livre sem registo no Top 10.'
+                      : 'Infinite mode (∞) — free practice (unranked).'}
+                  </p>
+                ) : !scoreSaved ? (
                   <form className="save-score-form" onSubmit={handleSubmitScore}>
                     <input
                       type="text"

@@ -26,6 +26,7 @@ export interface CachedArenaSettings {
   weapon: WeaponProfile;
   hitSound: HitSoundProfile;
   sfxOn: boolean;
+  sfxVolume: number;
   playerName: string;
   durationSec: number;
   targetSize: TargetSizePreset;
@@ -61,6 +62,7 @@ export const DEFAULT_ARENA_SETTINGS: CachedArenaSettings = {
   weapon: 'silenced',
   hitSound: 'normal',
   sfxOn: true,
+  sfxVolume: 0.4,
   playerName: 'Player',
   durationSec: 30,
   targetSize: 'normal',
@@ -192,6 +194,13 @@ export function loadArenaSettings(): CachedArenaSettings {
           : DEFAULT_ARENA_SETTINGS.hitSound,
       sfxOn:
         typeof parsed.sfxOn === 'boolean' ? parsed.sfxOn : DEFAULT_ARENA_SETTINGS.sfxOn,
+      sfxVolume:
+        typeof parsed.sfxVolume === 'number' &&
+        Number.isFinite(parsed.sfxVolume) &&
+        parsed.sfxVolume >= 0 &&
+        parsed.sfxVolume <= 1
+          ? parsed.sfxVolume
+          : DEFAULT_ARENA_SETTINGS.sfxVolume,
       playerName:
         typeof parsed.playerName === 'string' && parsed.playerName.length <= 32
           ? parsed.playerName
@@ -213,7 +222,7 @@ export function loadArenaSettings(): CachedArenaSettings {
           ? parsed.targetScale
           : DEFAULT_ARENA_SETTINGS.targetScale,
       targetDistance:
-        typeof parsed.targetDistance === 'number' && parsed.targetDistance >= 0.6 && parsed.targetDistance <= 1.6
+        typeof parsed.targetDistance === 'number' && parsed.targetDistance >= 0.5 && parsed.targetDistance <= 2.0
           ? parsed.targetDistance
           : DEFAULT_ARENA_SETTINGS.targetDistance,
       targetColor:

@@ -16,6 +16,7 @@ class TacticalSoundEngine {
   private saturatorCurve: Float32Array<ArrayBuffer> | null = null;
 
   public sfxEnabled = true;
+  public sfxVolume = 0.4;
   public ambientEnabled = true;
   public ambientVolume = 0.2;
   public weaponProfile: WeaponProfile = 'silenced';
@@ -36,6 +37,7 @@ class TacticalSoundEngine {
     this.ambientEnabled = appPrefs.ambientOn;
     this.ambientVolume = appPrefs.ambientVolume;
     this.sfxEnabled = arenaPrefs.sfxOn;
+    this.sfxVolume = arenaPrefs.sfxVolume;
     this.weaponProfile = arenaPrefs.weapon;
     this.hitProfile = arenaPrefs.hitSound;
     this.bindFirstGestureUnlock();
@@ -47,6 +49,10 @@ class TacticalSoundEngine {
 
   set enabled(val: boolean) {
     this.sfxEnabled = val;
+  }
+
+  public setSfxVolume(volume: number): void {
+    this.sfxVolume = Math.min(1, Math.max(0, volume));
   }
 
   private bindFirstGestureUnlock(): void {
@@ -325,6 +331,8 @@ class TacticalSoundEngine {
    * Synthesize realistic tactical gunshot based on selected weapon profile
    */
   private fireWeapon(ctx: AudioContext, profile: WeaponProfile, gainScale = 1): void {
+    const vol = gainScale * this.sfxVolume;
+    if (vol <= 0.001) return;
     const now = ctx.currentTime;
     const jitter = 0.97 + Math.random() * 0.06;
     const noiseBuf = this.getNoiseBuffer(ctx);
@@ -332,7 +340,7 @@ class TacticalSoundEngine {
     const shaper = ctx.createWaveShaper();
     shaper.curve = this.getSaturatorCurve();
     const outGain = ctx.createGain();
-    outGain.gain.setValueAtTime(0.32 * gainScale, now);
+    outGain.gain.setValueAtTime(0.32 * vol, now);
     shaper.connect(outGain);
     outGain.connect(ctx.destination);
 
@@ -371,7 +379,7 @@ class TacticalSoundEngine {
       gas.start(now);
       gas.stop(now + 0.06);
 
-      this.playBoltSnap(ctx, now + 0.009, 3600, 0.2 * gainScale);
+      this.playBoltSnap(ctx, now + 0.009, 3600, 0.2 * vol);
       return;
     }
 
@@ -431,7 +439,7 @@ class TacticalSoundEngine {
       crack.start(now);
       crack.stop(now + 0.038);
 
-      this.playBoltSnap(ctx, now + 0.014, 2900, 0.24 * gainScale);
+      this.playBoltSnap(ctx, now + 0.014, 2900, 0.24 * vol);
       return;
     }
 
@@ -485,7 +493,7 @@ class TacticalSoundEngine {
     tail.start(now);
     tail.stop(now + 0.24);
 
-    this.playBoltSnap(ctx, now + 0.018, 4600, 0.26 * gainScale);
+    this.playBoltSnap(ctx, now + 0.018, 4600, 0.26 * vol);
   }
 
   private playBoltSnap(ctx: AudioContext, startTime: number, freq: number, peakGain: number): void {
@@ -513,8 +521,12 @@ class TacticalSoundEngine {
    * Crisp tactical armor / steel target impact ("chk-dink") layered right after the gunshot on hit
    */
   private playTargetImpact(ctx: AudioContext): void {
+    if (this.sfxVolume <= 0.001) return;
     const start = ctx.currentTime + 0.008;
     const jitter = 0.98 + Math.random() * 0.04;
+    const impactGain = ctx.createGain();
+    impactGain.gain.setValueAtTime(this.sfxVolume, start);
+    impactGain.connect(ctx.destination);
 
     if (this.hitProfile === 'light') {
       // Light: crisp, delicate glassy pop/tick
@@ -529,7 +541,7 @@ class TacticalSoundEngine {
       g.gain.exponentialRampToValueAtTime(0.0008, start + 0.042);
 
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(impactGain);
       osc.start(start);
       osc.stop(start + 0.046);
       return;
@@ -547,7 +559,7 @@ class TacticalSoundEngine {
       subG.gain.linearRampToValueAtTime(0.34, start + 0.003);
       subG.gain.exponentialRampToValueAtTime(0.001, start + 0.105);
       sub.connect(subG);
-      subG.connect(ctx.destination);
+      subG.connect(impactGain);
       sub.start(start);
       sub.stop(start + 0.11);
 
@@ -560,7 +572,7 @@ class TacticalSoundEngine {
       ringG.gain.linearRampToValueAtTime(0.14, start + 0.002);
       ringG.gain.exponentialRampToValueAtTime(0.001, start + 0.09);
       ring.connect(ringG);
-      ringG.connect(ctx.destination);
+      ringG.connect(impactGain);
       ring.start(start);
       ring.stop(start + 0.095);
 
@@ -576,7 +588,7 @@ class TacticalSoundEngine {
       cg.gain.exponentialRampToValueAtTime(0.001, start + 0.065);
       crunch.connect(bp);
       bp.connect(cg);
-      cg.connect(ctx.destination);
+      cg.connect(impactGain);
       crunch.start(start);
       crunch.stop(start + 0.07);
       return;
@@ -597,14 +609,14 @@ class TacticalSoundEngine {
 
     crunch.connect(bp);
     bp.connect(crunchGain);
-    crunchGain.connect(ctx.destination);
+    crunchGain.connect(impactGain);
     crunch.start(start);
     crunch.stop(start + 0.046);
 
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.setValueAtTime(2700, start);
-    lp.connect(ctx.destination);
+    lp.connect(impactGain);
 
     [1180 * jitter, 1920 * jitter].forEach((freq, i) => {
       const osc = ctx.createOscillator();
@@ -670,14 +682,19 @@ class TacticalSoundEngine {
 
   /** Smooth mellow Cmaj7 chime on session completion */
   playFinish(): void {
+    if (this.sfxVolume <= 0.001) return;
     const ctx = this.ensureSfxContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
+    const finishGain = ctx.createGain();
+    finishGain.gain.setValueAtTime(this.sfxVolume, now);
+    finishGain.connect(ctx.destination);
+
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(950, now);
-    filter.connect(ctx.destination);
+    filter.connect(finishGain);
 
     [261.63, 329.63, 392.0, 493.88].forEach((freq, idx) => {
       const osc = ctx.createOscillator();

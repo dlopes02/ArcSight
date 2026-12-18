@@ -150,6 +150,7 @@ export function Arena3D({
     activePlaylist?.steps[playlistStepIdx]?.mode ?? initialMode ?? initialArena.mode
   );
   const [soundOn, setSoundOn] = useState(initialArena.sfxOn);
+  const [sfxVolume, setSfxVolume] = useState<number>(initialArena.sfxVolume);
   const [weapon, setWeapon] = useState<WeaponProfile>(initialArena.weapon);
   const [hitSound, setHitSound] = useState<HitSoundProfile>(initialArena.hitSound);
   const [durationSec, setDurationSec] = useState<number>(
@@ -181,11 +182,16 @@ export function Arena3D({
   const [discordCopied, setDiscordCopied] = useState(false);
 
   useEffect(() => {
+    soundEngine.setSfxVolume(sfxVolume);
+  }, [sfxVolume]);
+
+  useEffect(() => {
     saveArenaSettings({
       mode,
       weapon,
       hitSound,
       sfxOn: soundOn,
+      sfxVolume,
       playerName,
       durationSec,
       targetSize,
@@ -200,6 +206,7 @@ export function Arena3D({
     weapon,
     hitSound,
     soundOn,
+    sfxVolume,
     playerName,
     durationSec,
     targetSize,
@@ -882,6 +889,36 @@ export function Arena3D({
           </div>
         </div>
 
+        <label className="field" style={{ marginTop: 12 }}>
+          <span>
+            {pt ? 'Volume Arma & Acertos' : 'Weapon & Hit Volume'}:{' '}
+            <strong>{Math.round(sfxVolume * 100)}%</strong>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={sfxVolume}
+            onChange={(e) => {
+              const val = Number(e.target.value);
+              setSfxVolume(val);
+              soundEngine.setSfxVolume(val);
+              if (val > 0 && !soundOn) {
+                setSoundOn(true);
+                soundEngine.sfxEnabled = true;
+              }
+            }}
+            onPointerUp={() => {
+              if (sfxVolume > 0) soundEngine.playHit();
+            }}
+            onTouchEnd={() => {
+              if (sfxVolume > 0) soundEngine.playHit();
+            }}
+            aria-label={pt ? 'Volume da arma e acertos' : 'Weapon and hit volume'}
+          />
+        </label>
+
         <hr className="panel-divider" />
 
         <div className="card-header">
@@ -916,8 +953,8 @@ export function Arena3D({
           </span>
           <input
             type="range"
-            min={0.6}
-            max={1.6}
+            min={0.5}
+            max={2.0}
             step={0.05}
             value={targetDistance}
             onChange={(e) => setTargetDistance(Number(e.target.value))}

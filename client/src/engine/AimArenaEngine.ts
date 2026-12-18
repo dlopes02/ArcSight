@@ -126,7 +126,7 @@ export class AimArenaEngine {
   private lastMoveY = 0;
 
   // Strafe tracking state
-  private strafePos = new THREE.Vector3(0, 2.8, -11.5);
+  private strafePos = new THREE.Vector3(0, 3.0, -13.5);
   private strafeVelX = 3.2;
   private strafeSwitchTimer = 0.65;
 
@@ -210,7 +210,7 @@ export class AimArenaEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x070b14);
-    this.scene.fog = new THREE.FogExp2(0x070b14, 0.022);
+    this.scene.fog = new THREE.FogExp2(0x070b14, 0.014);
 
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 240);
@@ -219,7 +219,7 @@ export class AimArenaEngine {
       this.verticalFovFromHorizontal(config.fov, width / height),
       width / height,
       0.1,
-      100
+      140
     );
     this.camera.position.set(0, 1.7, 0);
     this.camera.rotation.order = 'YXZ';
@@ -259,43 +259,44 @@ export class AimArenaEngine {
     keyLight.position.set(6, 12, 8);
     this.scene.add(keyLight);
 
-    this.rimLight = new THREE.PointLight(0x00f5d4, 1.6, 35);
-    this.rimLight.position.set(-8, 6, -12);
+    this.rimLight = new THREE.PointLight(0x00f5d4, 1.6, 50);
+    this.rimLight.position.set(-12, 7, -16);
     this.scene.add(this.rimLight);
 
-    this.accentLight = new THREE.PointLight(0xff4655, 1.2, 35);
-    this.accentLight.position.set(8, 5, -14);
+    this.accentLight = new THREE.PointLight(0xff4655, 1.2, 50);
+    this.accentLight.position.set(12, 6, -18);
     this.scene.add(this.accentLight);
 
-    const floorGrid = new THREE.GridHelper(60, 48, 0x1e3a5f, 0x111c33);
-    floorGrid.position.set(0, 0, -14);
+    const floorGrid = new THREE.GridHelper(90, 64, 0x1e3a5f, 0x111c33);
+    floorGrid.position.set(0, 0, -20);
     this.scene.add(floorGrid);
 
-    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(42, 16), this.wallMaterial);
-    backWall.position.set(0, 8, -28);
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(60, 22), this.wallMaterial);
+    backWall.position.set(0, 11, -38);
     this.scene.add(backWall);
 
-    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(48, 16), this.wallMaterial);
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 22), this.wallMaterial);
     leftWall.rotation.y = Math.PI / 2;
-    leftWall.position.set(-18, 8, -10);
+    leftWall.position.set(-26, 11, -12);
     this.scene.add(leftWall);
 
-    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(48, 16), this.wallMaterial);
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 22), this.wallMaterial);
     rightWall.rotation.y = -Math.PI / 2;
-    rightWall.position.set(18, 8, -10);
+    rightWall.position.set(26, 11, -12);
     this.scene.add(rightWall);
 
-    const bottomStrip = new THREE.Mesh(new THREE.BoxGeometry(36, 0.08, 0.08), this.bottomStripMat);
-    bottomStrip.position.set(0, 0.1, -27.9);
+    const bottomStrip = new THREE.Mesh(new THREE.BoxGeometry(52, 0.08, 0.08), this.bottomStripMat);
+    bottomStrip.position.set(0, 0.1, -37.9);
     this.scene.add(bottomStrip);
 
-    const topStrip = new THREE.Mesh(new THREE.BoxGeometry(36, 0.06, 0.06), this.topStripMat);
-    topStrip.position.set(0, 9.2, -27.9);
+    const topStrip = new THREE.Mesh(new THREE.BoxGeometry(52, 0.06, 0.06), this.topStripMat);
+    topStrip.position.set(0, 12.2, -37.9);
     this.scene.add(topStrip);
 
-    const frameGrid = new THREE.GridHelper(20, 16, 0x1f2e4a, 0x121d33);
+    const frameGrid = new THREE.GridHelper(32, 24, 0x1f2e4a, 0x121d33);
     frameGrid.rotation.x = Math.PI / 2;
-    frameGrid.position.set(0, 4.6, -27.85);
+    frameGrid.scale.set(1.25, 1, 0.75);
+    frameGrid.position.set(0, 6.2, -37.85);
     this.scene.add(frameGrid);
   }
 
@@ -306,10 +307,10 @@ export class AimArenaEngine {
       this.wallMaterial.color.copy(mapCol);
       const bgCol = mapCol.clone().multiplyScalar(0.55);
       this.scene.background = bgCol;
-      this.scene.fog = new THREE.FogExp2(bgCol.getHex(), 0.016);
+      this.scene.fog = new THREE.FogExp2(bgCol.getHex(), 0.012);
     } else {
       this.scene.background = new THREE.Color(p.bg);
-      this.scene.fog = new THREE.FogExp2(p.bg, 0.016);
+      this.scene.fog = new THREE.FogExp2(p.bg, 0.012);
       this.wallMaterial.color.setHex(p.wall);
     }
 
@@ -420,7 +421,7 @@ export class AimArenaEngine {
     this.microCorrectionList = [];
     this.lastMoveX = 0;
     this.lastMoveY = 0;
-    this.strafePos.set(0, 2.8, -11.5);
+    this.strafePos.set(0, 3.0, -13.5);
     this.strafeVelX = 3.2;
     this.strafeSwitchTimer = 0.65;
     this.peekPhase = 'wait';
@@ -498,17 +499,17 @@ export class AimArenaEngine {
 
   private getGridPositions(): THREE.Vector3[] {
     const positions: THREE.Vector3[] = [];
-    const cols = this.config.mode === 'reflex' || this.config.mode === 'sixshot' ? 5 : 4;
-    const rows = this.config.mode === 'sixshot' ? 4 : 3;
+    const cols = this.config.mode === 'reflex' || this.config.mode === 'sixshot' ? 6 : 5;
+    const rows = 4;
     const isMicro = this.config.mode === 'micro' || this.config.mode === 'sixshot';
-    const spacingX = this.config.mode === 'sixshot' ? 2.1 : isMicro ? 1.55 : 2.45;
-    const spacingY = this.config.mode === 'sixshot' ? 1.3 : isMicro ? 1.2 : 1.9;
-    const z = this.scaledZ(isMicro ? -15.5 : this.config.mode === 'reflex' ? -13.5 : -12);
+    const spacingX = this.config.mode === 'sixshot' ? 2.45 : isMicro ? 1.85 : 2.85;
+    const spacingY = this.config.mode === 'sixshot' ? 1.55 : isMicro ? 1.35 : 2.05;
+    const z = this.scaledZ(isMicro ? -17.5 : this.config.mode === 'reflex' ? -15.5 : -14);
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const x = (c - (cols - 1) / 2) * spacingX;
-        const y = 1.9 + r * spacingY;
+        const y = 1.6 + r * spacingY;
         positions.push(new THREE.Vector3(x, y, z));
       }
     }
@@ -526,7 +527,7 @@ export class AimArenaEngine {
     if (this.config.mode === 'tracking' || this.config.mode === 'strafetrack') {
       const mesh = new THREE.Mesh(this.targetGeometryTrack, this.targetMaterial);
       mesh.scale.setScalar(this.config.mode === 'strafetrack' ? scale * 0.85 : scale);
-      mesh.position.set(0, 2.8, this.scaledZ(-11.5));
+      mesh.position.set(0, 3.0, this.scaledZ(-13.5));
       this.scene.add(mesh);
       this.trackingTarget = mesh;
       return;
@@ -545,11 +546,11 @@ export class AimArenaEngine {
     }
 
     if (this.config.mode === 'peekhold') {
-      const pillarZ = this.scaledZ(-11.2);
+      const pillarZ = this.scaledZ(-13.2);
       const leftPillar = new THREE.Mesh(this.coverPillarGeometry, this.coverMaterial);
-      leftPillar.position.set(-2.6, 2.6, pillarZ);
+      leftPillar.position.set(-3.4, 2.6, pillarZ);
       const rightPillar = new THREE.Mesh(this.coverPillarGeometry, this.coverMaterial);
-      rightPillar.position.set(2.6, 2.6, pillarZ);
+      rightPillar.position.set(3.4, 2.6, pillarZ);
       this.scene.add(leftPillar, rightPillar);
       this.coverPillars.push(leftPillar, rightPillar);
       this.spawnPeekTarget();
@@ -566,9 +567,9 @@ export class AimArenaEngine {
   private spawnSwitchingTarget(idx: number): void {
     const mesh = new THREE.Mesh(this.targetGeometryGrid, this.targetMaterial);
     mesh.scale.setScalar(this.currentScale() * 0.9);
-    const x = (Math.random() - 0.5) * 9;
-    const y = 2.0 + Math.random() * 3.0;
-    const z = this.scaledZ(-11.5 - Math.random() * 2.5);
+    const x = (Math.random() - 0.5) * 14;
+    const y = 1.8 + Math.random() * 4.6;
+    const z = this.scaledZ(-13.0 - Math.random() * 4.5);
     mesh.position.set(x, y, z);
     this.scene.add(mesh);
     this.targets.push({
@@ -589,8 +590,8 @@ export class AimArenaEngine {
     this.peekProgress = 0;
     this.peekTimer = 0.75 + Math.random() * 0.55;
 
-    const baseX = this.peekSide * 2.6;
-    const peekZ = this.scaledZ(-12.4);
+    const baseX = this.peekSide * 3.4;
+    const peekZ = this.scaledZ(-14.4);
     const body = new THREE.Mesh(this.targetGeometryBody, this.targetMaterial);
     body.scale.setScalar(this.currentScale());
     body.position.set(baseX, 2.0, peekZ);
@@ -1025,9 +1026,9 @@ export class AimArenaEngine {
       if (this.config.mode === 'tracking' && this.trackingTarget) {
         this.trackingTime += dt;
         const x =
-          Math.sin(this.trackingTime * 1.45) * 4.4 + Math.cos(this.trackingTime * 0.7) * 1.2;
-        const y = 3.0 + Math.sin(this.trackingTime * 2.1) * 1.25;
-        const z = this.scaledZ(-11.5) + Math.cos(this.trackingTime * 0.9) * 1.6;
+          Math.sin(this.trackingTime * 1.45) * 6.2 + Math.cos(this.trackingTime * 0.7) * 1.8;
+        const y = 3.4 + Math.sin(this.trackingTime * 2.1) * 1.8;
+        const z = this.scaledZ(-13.5) + Math.cos(this.trackingTime * 0.9) * 2.4;
         this.trackingTarget.position.set(x, y, z);
 
         this.trackingSampleAccum += dt;
@@ -1060,12 +1061,12 @@ export class AimArenaEngine {
           this.strafeVelX = THREE.MathUtils.clamp(this.strafeVelX, -6.5, 6.5);
         }
         this.strafePos.x += this.strafeVelX * dt;
-        if (this.strafePos.x > 5.2 || this.strafePos.x < -5.2) {
-          this.strafePos.x = THREE.MathUtils.clamp(this.strafePos.x, -5.2, 5.2);
+        if (this.strafePos.x > 7.8 || this.strafePos.x < -7.8) {
+          this.strafePos.x = THREE.MathUtils.clamp(this.strafePos.x, -7.8, 7.8);
           this.strafeVelX = -this.strafeVelX;
         }
-        this.strafePos.y = 2.7 + Math.sin(now * 0.004) * 0.45;
-        this.strafePos.z = this.scaledZ(-11.5);
+        this.strafePos.y = 3.0 + Math.sin(now * 0.004) * 0.65;
+        this.strafePos.z = this.scaledZ(-13.5);
         this.trackingTarget.position.copy(this.strafePos);
 
         this.trackingSampleAccum += dt;
@@ -1094,8 +1095,8 @@ export class AimArenaEngine {
         for (const t of this.targets) {
           if (t.vel) {
             t.mesh.position.addScaledVector(t.vel, dt);
-            if (t.mesh.position.x > 6 || t.mesh.position.x < -6) t.vel.x = -t.vel.x;
-            if (t.mesh.position.y > 5.2 || t.mesh.position.y < 1.6) t.vel.y = -t.vel.y;
+            if (t.mesh.position.x > 8.5 || t.mesh.position.x < -8.5) t.vel.x = -t.vel.x;
+            if (t.mesh.position.y > 6.8 || t.mesh.position.y < 1.5) t.vel.y = -t.vel.y;
           }
         }
         this.trackingSampleAccum += dt;
@@ -1145,7 +1146,7 @@ export class AimArenaEngine {
           this.peekProgress = Math.max(0, this.peekProgress - dt * 4.5);
           if (this.peekProgress <= 0) this.spawnPeekTarget();
         }
-        const x = this.peekSide * (2.6 - this.peekProgress * 1.45);
+        const x = this.peekSide * (3.4 - this.peekProgress * 1.8);
         for (const t of this.targets) {
           t.mesh.position.x = x;
         }
@@ -1158,7 +1159,7 @@ export class AimArenaEngine {
         } else {
           this.playerVelX = THREE.MathUtils.lerp(this.playerVelX, 0, Math.min(1, dt * 16));
         }
-        this.playerX = THREE.MathUtils.clamp(this.playerX + this.playerVelX * dt, -4.5, 4.5);
+        this.playerX = THREE.MathUtils.clamp(this.playerX + this.playerVelX * dt, -6.5, 6.5);
         this.camera.position.x = this.playerX;
       }
 

@@ -18,14 +18,13 @@ interface BenchmarkRank {
 }
 
 const RANKS: BenchmarkRank[] = [
-  { name: 'IRON', color: '#94a3b8', minScore: 0 },
-  { name: 'BRONZE', color: '#cd7f32', minScore: 22000 },
-  { name: 'SILVER', color: '#cbd5e1', minScore: 30000 },
-  { name: 'GOLD', color: '#facc15', minScore: 38000 },
-  { name: 'PLATINUM', color: '#38bdf8', minScore: 45000 },
-  { name: 'DIAMOND', color: '#818cf8', minScore: 52000 },
-  { name: 'IMMORTAL', color: '#f43f5e', minScore: 60000 },
-  { name: 'RADIANT', color: '#00f5d4', minScore: 70000 }
+  { name: 'BRONZE', color: '#cd7f32', minScore: 0 },
+  { name: 'SILVER', color: '#cbd5e1', minScore: 22000 },
+  { name: 'GOLD', color: '#facc15', minScore: 32000 },
+  { name: 'PLATINUM', color: '#38bdf8', minScore: 42000 },
+  { name: 'EMERALD', color: '#10b981', minScore: 52000 },
+  { name: 'DIAMOND', color: '#818cf8', minScore: 60000 },
+  { name: 'CHALLENGER', color: '#00f5d4', minScore: 70000 }
 ];
 
 export function computeBenchmarkInfo(sessions: AimSession[]) {

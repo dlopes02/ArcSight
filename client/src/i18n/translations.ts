@@ -218,10 +218,13 @@ export interface Translations {
       url: string;
     }) => string;
     ranks: {
-      radiant: string;
-      immortal: string;
+      challenger: string;
       diamond: string;
+      emerald: string;
       platinum: string;
+      gold: string;
+      silver: string;
+      bronze: string;
     };
     pollingEyebrow: string;
     pollingTitle: string;
@@ -522,10 +525,13 @@ export const translations: Record<Language, Translations> = {
           `🔗 Consegues reagir mais rápido? ${p.url}`
         ].join('\n'),
       ranks: {
-        radiant: 'RADIANT / PRO TIER',
-        immortal: 'IMMORTAL / ELITE',
-        diamond: 'DIAMOND / COMPETITIVO',
-        platinum: 'PLATINUM / WARMUP'
+        challenger: 'CHALLENGER / PRO TIER',
+        diamond: 'DIAMOND / ELITE',
+        emerald: 'EMERALD / AVANÇADO',
+        platinum: 'PLATINUM / COMPETITIVO',
+        gold: 'GOLD / SÓLIDO',
+        silver: 'SILVER / WARMUP',
+        bronze: 'BRONZE / INICIAL'
       },
       pollingEyebrow: 'SENSOR USB · POLLING RATE',
       pollingTitle: 'Scanner de Hz do Rato',
@@ -824,10 +830,13 @@ export const translations: Record<Language, Translations> = {
           `🔗 Can you react faster? ${p.url}`
         ].join('\n'),
       ranks: {
-        radiant: 'RADIANT / PRO TIER',
-        immortal: 'IMMORTAL / ELITE',
-        diamond: 'DIAMOND / COMPETITIVE',
-        platinum: 'PLATINUM / WARMUP'
+        challenger: 'CHALLENGER / PRO TIER',
+        diamond: 'DIAMOND / ELITE',
+        emerald: 'EMERALD / ADVANCED',
+        platinum: 'PLATINUM / COMPETITIVE',
+        gold: 'GOLD / SOLID',
+        silver: 'SILVER / WARMUP',
+        bronze: 'BRONZE / STARTER'
       },
       pollingEyebrow: 'USB SENSOR · POLLING RATE',
       pollingTitle: 'Mouse Hz Scanner',

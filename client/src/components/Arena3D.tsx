@@ -92,19 +92,25 @@ const CROSSHAIR_COLORS = ['#00f5d4', '#ff4655', '#facc15', '#ffffff', '#a855f7',
 
 function computeMatchRank(score: number, durationSec: number, accuracy: number) {
   const normalized = (score / Math.max(durationSec, 15)) * 30;
-  if (normalized >= 58000 && accuracy >= 88) {
-    return { tier: 'S+', title: 'RADIANT / GLOBAL', cls: 'rank-splus' };
+  if (normalized >= 62000 && accuracy >= 88) {
+    return { tier: 'S+', title: 'CHALLENGER', cls: 'rank-splus' };
   }
-  if (normalized >= 44000 && accuracy >= 82) {
-    return { tier: 'S', title: 'IMMORTAL', cls: 'rank-s' };
+  if (normalized >= 52000 && accuracy >= 84) {
+    return { tier: 'S', title: 'DIAMOND', cls: 'rank-s' };
   }
-  if (normalized >= 30000) {
-    return { tier: 'A', title: 'DIAMOND', cls: 'rank-a' };
+  if (normalized >= 42000) {
+    return { tier: 'A+', title: 'EMERALD', cls: 'rank-a' };
   }
-  if (normalized >= 18000) {
-    return { tier: 'B', title: 'PLATINUM', cls: 'rank-b' };
+  if (normalized >= 32000) {
+    return { tier: 'A', title: 'PLATINUM', cls: 'rank-a' };
   }
-  return { tier: 'C', title: 'WARMUP', cls: 'rank-c' };
+  if (normalized >= 22000) {
+    return { tier: 'B', title: 'GOLD', cls: 'rank-b' };
+  }
+  if (normalized >= 12000) {
+    return { tier: 'C', title: 'SILVER', cls: 'rank-c' };
+  }
+  return { tier: 'D', title: 'BRONZE', cls: 'rank-c' };
 }
 
 export function Arena3D({

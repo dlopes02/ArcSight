@@ -7,10 +7,13 @@ import { soundEngine } from '../engine/sound';
 type ReflexState = 'idle' | 'waiting' | 'ready' | 'too-soon' | 'result';
 
 function getReflexRank(ms: number, ranks: Translations['viplab']['ranks']) {
-  if (ms < 165) return { label: ranks.radiant, color: '#00f5d4' };
-  if (ms <= 190) return { label: ranks.immortal, color: '#38bdf8' };
-  if (ms <= 220) return { label: ranks.diamond, color: '#facc15' };
-  return { label: ranks.platinum, color: '#94a3b8' };
+  if (ms < 160) return { label: ranks.challenger, color: '#00f5d4' };
+  if (ms <= 180) return { label: ranks.diamond, color: '#818cf8' };
+  if (ms <= 200) return { label: ranks.emerald, color: '#10b981' };
+  if (ms <= 225) return { label: ranks.platinum, color: '#38bdf8' };
+  if (ms <= 255) return { label: ranks.gold, color: '#facc15' };
+  if (ms <= 290) return { label: ranks.silver, color: '#cbd5e1' };
+  return { label: ranks.bronze, color: '#cd7f32' };
 }
 
 export function VipLab() {

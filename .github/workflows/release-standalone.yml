@@ -1,0 +1,62 @@
+name: Release Standalone EXE
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          npm --prefix server ci
+          npm --prefix client ci
+
+      - name: Build production bundles
+        shell: pwsh
+        run: npm run build
+
+      - name: Build ArcSight_Pro.exe
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File scripts/build-standalone.ps1
+
+      - name: Publish to GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '${{ inputs.tag }}' }
+          if (-not $tag) { $tag = 'v1.0.0' }
+
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
+
+          if ($exists) {
+            gh release upload $tag release/ArcSight_Pro.exe --clobber
+          } else {
+            gh release create $tag release/ArcSight_Pro.exe `
+              --title "ArcSight PRO $tag" `
+              --notes "Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro.exe** e abrir — não precisa de instalar Node.js nem clonar o repositório."
+          }

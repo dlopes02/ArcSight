@@ -27,7 +27,7 @@ $nodeExe = $nodeCmd.Source
 $stage = Join-Path $env:TEMP ('arcsight-standalone-' + [Guid]::NewGuid().ToString('N'))
 $payloadZip = Join-Path $env:TEMP ('arcsight-payload-' + [Guid]::NewGuid().ToString('N') + '.zip')
 $releaseDir = Join-Path $root 'release'
-$outExe = Join-Path $releaseDir 'ArcSight-Standalone.exe'
+$outExe = Join-Path $releaseDir 'ArcSight_Pro.exe'
 
 try {
   New-Item -ItemType Directory -Path (Join-Path $stage 'runtime') -Force | Out-Null
@@ -73,7 +73,7 @@ try {
   $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
   $csFile = Join-Path $root 'scripts\launcher\ArcSightStandalone.cs'
 
-  Write-Host 'Compiling ArcSight-Standalone.exe...'
+  Write-Host 'Compiling ArcSight_Pro.exe...'
   & $csc `
     /nologo `
     /target:winexe `

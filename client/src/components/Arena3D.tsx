@@ -1064,12 +1064,20 @@ export function Arena3D({
               <button
                 key={hex}
                 type="button"
-                className={`swatch ${crosshair.color === hex ? 'swatch-active' : ''}`}
+                className={`swatch ${crosshair.color.toLowerCase() === hex.toLowerCase() ? 'swatch-active' : ''}`}
                 style={{ backgroundColor: hex }}
                 onClick={() => onChangeCrosshair({ ...crosshair, color: hex })}
                 aria-label={t.arena.colorAria(hex)}
               />
             ))}
+            <input
+              type="color"
+              className="color-picker-inline"
+              value={/^#[0-9a-fA-F]{6}$/.test(crosshair.color) ? crosshair.color : '#00f5d4'}
+              onChange={(e) => onChangeCrosshair({ ...crosshair, color: e.target.value })}
+              title={pt ? 'Cor personalizada da mira' : 'Custom crosshair color'}
+              aria-label={pt ? 'Cor personalizada da mira' : 'Custom crosshair color'}
+            />
           </div>
         </div>
 

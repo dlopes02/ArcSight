@@ -2,6 +2,7 @@ name: Release Standalone EXE
 
 on:
   push:
+    branches: [main]
     tags:
       - 'v*'
   workflow_dispatch:
@@ -13,6 +14,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: 'release-standalone'
+  cancel-in-progress: true
 
 jobs:
   build-and-release:
@@ -45,7 +50,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '${{ inputs.tag }}' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tag = $env:GITHUB_REF_NAME
+          } elseif ('${{ github.event_name }}' -eq 'workflow_dispatch' -and '${{ inputs.tag }}') {
+            $tag = '${{ inputs.tag }}'
+          } else {
+            $ErrorActionPreference = 'Continue'
+            $latestTag = (gh release list --limit 1 --json tagName --jq '.[0].tagName' 2>$null)
+            $lookupOk = ($LASTEXITCODE -eq 0)
+            $ErrorActionPreference = 'Stop'
+            $tag = if ($lookupOk -and $latestTag) { $latestTag.Trim() } else { 'v1.0.0' }
+          }
           if (-not $tag) { $tag = 'v1.0.0' }
 
           $ErrorActionPreference = 'Continue'

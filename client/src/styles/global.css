@@ -335,6 +335,9 @@ body {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 5px 10px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -355,6 +358,20 @@ body {
   background: rgba(0, 245, 212, 0.14);
   border-color: var(--cyan);
   color: var(--cyan);
+}
+
+.chip-infinity {
+  min-width: 38px;
+  padding: 4px 10px;
+  color: var(--text);
+}
+
+.chip-infinity.chip-active {
+  color: var(--cyan);
+}
+
+.chip-infinity.chip-active svg {
+  filter: drop-shadow(0 0 6px rgba(0, 245, 212, 0.35));
 }
 
 /* Result Card */
@@ -741,6 +758,13 @@ a:focus-visible {
 
 .hud-timer strong {
   color: var(--cyan);
+}
+
+.hud-timer-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
 
 .hud-setup-chip {

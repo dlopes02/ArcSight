@@ -12,7 +12,8 @@ import {
   Crosshair,
   Share2,
   Check,
-  Flame
+  Flame,
+  Infinity as InfinityIcon
 } from 'lucide-react';
 import { AimArenaEngine } from '../engine/AimArenaEngine';
 import { soundEngine, type HitSoundProfile, type WeaponProfile } from '../engine/sound';
@@ -528,12 +529,12 @@ export function Arena3D({
               <button
                 key={d}
                 type="button"
-                className={`chip ${durationSec === d ? 'chip-active' : ''}`}
+                className={`chip ${d === 0 ? 'chip-infinity' : ''} ${durationSec === d ? 'chip-active' : ''}`}
                 onClick={() => setDurationSec(d)}
                 aria-label={d === 0 ? (pt ? 'Tempo infinito' : 'Infinite time') : `${d}s`}
                 title={d === 0 ? (pt ? 'Tempo infinito (treino livre)' : 'Infinite time (free practice)') : `${d}s`}
               >
-                {d === 0 ? '∞' : `${d}s`}
+                {d === 0 ? <InfinityIcon size={17} strokeWidth={2.5} aria-hidden="true" /> : `${d}s`}
               </button>
             ))}
           </div>
@@ -598,12 +599,19 @@ export function Arena3D({
             </div>
             <div className="hud-pill hud-timer">
               <span>{t.arena.hudTime}</span>
-              <strong>
-                {isInfinite
-                  ? (hud.elapsedSec ?? 0) > 0
-                    ? `∞ · ${formatElapsed(hud.elapsedSec ?? 0)}`
-                    : '∞'
-                  : `${hud.timeLeft.toFixed(1)}s`}
+              <strong className="hud-timer-value">
+                {isInfinite ? (
+                  (hud.elapsedSec ?? 0) > 0 ? (
+                    <>
+                      <InfinityIcon size={17} strokeWidth={2.5} aria-hidden="true" />
+                      {` · ${formatElapsed(hud.elapsedSec ?? 0)}`}
+                    </>
+                  ) : (
+                    <InfinityIcon size={20} strokeWidth={2.5} aria-hidden="true" />
+                  )
+                ) : (
+                  `${hud.timeLeft.toFixed(1)}s`
+                )}
               </strong>
             </div>
             <div className="hud-pill">

@@ -146,6 +146,8 @@ export class AimArenaEngine {
 
   private rafId: number | null = null;
   private lastFrameTime = 0;
+  private lastHudEmitAt = 0;
+  private tempProj = new THREE.Vector3();
   private disposed = false;
   private resizeObserver: ResizeObserver | null = null;
 
@@ -681,14 +683,13 @@ export class AimArenaEngine {
     let bestDist = Infinity;
     let bestNdcX = 0;
     let bestNdcY = 0;
-    const proj = new THREE.Vector3();
     for (const pos of candidates) {
-      proj.copy(pos).project(this.camera);
-      const d = Math.hypot(proj.x, proj.y);
+      this.tempProj.copy(pos).project(this.camera);
+      const d = Math.hypot(this.tempProj.x, this.tempProj.y);
       if (d < bestDist) {
         bestDist = d;
-        bestNdcX = proj.x;
-        bestNdcY = proj.y;
+        bestNdcX = this.tempProj.x;
+        bestNdcY = this.tempProj.y;
       }
     }
 
@@ -768,11 +769,10 @@ export class AimArenaEngine {
 
     // Record first entry into target's near cone for Time-to-Target vs Micro-Correction
     const now = performance.now();
-    const proj = new THREE.Vector3();
     for (const t of this.targets) {
       if (t.enteredNearAt !== undefined) continue;
-      proj.copy(t.mesh.position).project(this.camera);
-      if (Math.hypot(proj.x, proj.y) < 0.14) {
+      this.tempProj.copy(t.mesh.position).project(this.camera);
+      if (Math.hypot(this.tempProj.x, this.tempProj.y) < 0.14) {
         t.enteredNearAt = now;
       }
     }
@@ -1148,9 +1148,12 @@ export class AimArenaEngine {
         if (document.pointerLockElement === this.renderer.domElement) {
           document.exitPointerLock();
         }
+        this.lastHudEmitAt = now;
+        this.emitHud();
+      } else if (now - this.lastHudEmitAt >= 60) {
+        this.lastHudEmitAt = now;
+        this.emitHud();
       }
-
-      this.emitHud();
     }
 
     this.renderer.render(this.scene, this.camera);

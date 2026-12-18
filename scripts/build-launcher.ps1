@@ -13,37 +13,43 @@ function New-ArcSightBitmap([int]$size) {
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 
-  $bgBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 7, 11, 20))
-  $g.FillRectangle($bgBrush, 0, 0, $size, $size)
+  $margin = [float][Math]::Max(1, [int]($size * 0.04))
+  $boxSize = [float]($size - (2 * $margin))
+  $radius = [float][Math]::Max(3, $boxSize * 0.24)
+  $diam = [float]($radius * 2)
 
-  $pad = [int][Math]::Max(2, [int]($size * 0.14))
-  $rectSize = [float]($size - (2 * $pad))
-  $arcRect = New-Object System.Drawing.RectangleF([float]$pad, [float]$pad, $rectSize, $rectSize)
+  $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+  $path.AddArc($margin, $margin, $diam, $diam, 180, 90)
+  $path.AddArc($margin + $boxSize - $diam, $margin, $diam, $diam, 270, 90)
+  $path.AddArc($margin + $boxSize - $diam, $margin + $boxSize - $diam, $diam, $diam, 0, 90)
+  $path.AddArc($margin, $margin + $boxSize - $diam, $diam, $diam, 90, 90)
+  $path.CloseFigure()
+
   $cyan = [System.Drawing.Color]::FromArgb(255, 0, 245, 212)
-  $coral = [System.Drawing.Color]::FromArgb(255, 255, 70, 85)
+  $sky = [System.Drawing.Color]::FromArgb(255, 14, 165, 233)
+  $gradRect = New-Object System.Drawing.RectangleF(0, 0, [float]$size, [float]$size)
+  $gradBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($gradRect, $cyan, $sky, 45.0)
+  $g.FillPath($gradBrush, $path)
 
-  $penWidth = [Math]::Max(2.0, $size * 0.085)
-  $arcPen = New-Object System.Drawing.Pen($cyan, $penWidth)
-  $arcPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $arcPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $g.DrawArc($arcPen, $arcRect, 135, 270)
+  $dark = [System.Drawing.Color]::FromArgb(255, 4, 19, 28)
+  $penW = [float][Math]::Max(1.5, $size * 0.065)
+  $crossPen = New-Object System.Drawing.Pen($dark, $penW)
+  $crossPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+  $crossPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
 
-  $tickPen = New-Object System.Drawing.Pen($cyan, [Math]::Max(1.5, $size * 0.055))
-  $tickPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $tickPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $mid = $size / 2.0
-  $g.DrawLine($tickPen, $mid, [float]($size * 0.12), $mid, [float]($size * 0.28))
-  $g.DrawLine($tickPen, [float]($size * 0.12), $mid, [float]($size * 0.28), $mid)
-  $g.DrawLine($tickPen, [float]($size * 0.72), $mid, [float]($size * 0.88), $mid)
+  $ringPad = [float]($size * 0.25)
+  $ringSize = [float]($size - (2 * $ringPad))
+  $g.DrawEllipse($crossPen, $ringPad, $ringPad, $ringSize, $ringSize)
 
-  $dotR = [Math]::Max(2.0, $size * 0.08)
-  $coralBrush = New-Object System.Drawing.SolidBrush($coral)
-  $g.FillEllipse($coralBrush, [float]($mid - $dotR), [float]($mid - $dotR), [float](2 * $dotR), [float](2 * $dotR))
+  $mid = [float]($size / 2.0)
+  $g.DrawLine($crossPen, $mid, [float]($size * 0.19), $mid, [float]($size * 0.33))
+  $g.DrawLine($crossPen, $mid, [float]($size * 0.67), $mid, [float]($size * 0.81))
+  $g.DrawLine($crossPen, [float]($size * 0.19), $mid, [float]($size * 0.33), $mid)
+  $g.DrawLine($crossPen, [float]($size * 0.67), $mid, [float]($size * 0.81), $mid)
 
-  $bgBrush.Dispose()
-  $arcPen.Dispose()
-  $tickPen.Dispose()
-  $coralBrush.Dispose()
+  $path.Dispose()
+  $gradBrush.Dispose()
+  $crossPen.Dispose()
   $g.Dispose()
   return $bmp
 }

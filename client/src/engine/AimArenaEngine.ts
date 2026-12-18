@@ -55,31 +55,63 @@ const THEME_PALETTES: Record<
   {
     bg: number;
     wall: number;
+    floorGridMain: number;
+    floorGridSub: number;
+    wallGridBase: number;
+    wallGridCenter: number;
+    ambient: number;
     target: number;
     targetEmissive: number;
     accent: number;
   }
 > = {
-  cyber: {
-    bg: 0x070b14,
-    wall: 0x0d1424,
+  default: {
+    bg: 0x050507,
+    wall: 0x090b10,
+    floorGridMain: 0x163844,
+    floorGridSub: 0x0c1b22,
+    wallGridBase: 0x0f1a22,
+    wallGridCenter: 0x1b3644,
+    ambient: 0xd8f3ff,
     target: 0x00f5d4,
-    targetEmissive: 0x00a896,
-    accent: 0xff4655
+    targetEmissive: 0x009e8c,
+    accent: 0x00e5ff
+  },
+  cyber: {
+    bg: 0x120826,
+    wall: 0x1d0f3d,
+    floorGridMain: 0x7c3aed,
+    floorGridSub: 0x311860,
+    wallGridBase: 0x2e1759,
+    wallGridCenter: 0x6d28d9,
+    ambient: 0xe9d5ff,
+    target: 0xf038ff,
+    targetEmissive: 0xa21caf,
+    accent: 0x00f5d4
   },
   tactical: {
-    bg: 0x0c1117,
-    wall: 0x161f2c,
+    bg: 0x1e293b,
+    wall: 0x334155,
+    floorGridMain: 0x64748b,
+    floorGridSub: 0x475569,
+    wallGridBase: 0x475569,
+    wallGridCenter: 0x94a3b8,
+    ambient: 0xf1f5f9,
     target: 0xfacc15,
     targetEmissive: 0xca8a04,
     accent: 0x38bdf8
   },
   crimson: {
-    bg: 0x0f070c,
-    wall: 0x1c0d16,
-    target: 0xff4655,
+    bg: 0x1c070b,
+    wall: 0x340e16,
+    floorGridMain: 0x991b1b,
+    floorGridSub: 0x450a0a,
+    wallGridBase: 0x4c111b,
+    wallGridCenter: 0x9f1239,
+    ambient: 0xffe4e6,
+    target: 0xff3b4e,
     targetEmissive: 0xbe123c,
-    accent: 0xf59e0b
+    accent: 0xf97316
   }
 };
 
@@ -159,6 +191,9 @@ export class AimArenaEngine {
   });
   private bottomStripMat = new THREE.MeshBasicMaterial({ color: 0x00f5d4 });
   private topStripMat = new THREE.MeshBasicMaterial({ color: 0xff4655 });
+  private ambientLight: THREE.AmbientLight | null = null;
+  private floorGrid: THREE.GridHelper | null = null;
+  private frameGrid: THREE.LineSegments | null = null;
   private rimLight: THREE.PointLight | null = null;
   private accentLight: THREE.PointLight | null = null;
 
@@ -252,8 +287,8 @@ export class AimArenaEngine {
   }
 
   private buildArenaRoom(): void {
-    const ambient = new THREE.AmbientLight(0xdbeafe, 0.78);
-    this.scene.add(ambient);
+    this.ambientLight = new THREE.AmbientLight(0xd8f3ff, 0.78);
+    this.scene.add(this.ambientLight);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
     keyLight.position.set(6, 12, 8);
@@ -266,10 +301,6 @@ export class AimArenaEngine {
     this.accentLight = new THREE.PointLight(0xff4655, 1.2, 50);
     this.accentLight.position.set(12, 6, -18);
     this.scene.add(this.accentLight);
-
-    const floorGrid = new THREE.GridHelper(90, 64, 0x1e3a5f, 0x111c33);
-    floorGrid.position.set(0, 0, -20);
-    this.scene.add(floorGrid);
 
     const backWall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), this.wallMaterial);
     backWall.position.set(0, 15, -38);
@@ -292,6 +323,30 @@ export class AimArenaEngine {
     const topStrip = new THREE.Mesh(new THREE.BoxGeometry(52, 0.06, 0.06), this.topStripMat);
     topStrip.position.set(0, 25.1, -37.9);
     this.scene.add(topStrip);
+  }
+
+  private rebuildFloorGrid(mainColor: number, subColor: number): void {
+    if (this.floorGrid) {
+      this.scene.remove(this.floorGrid);
+      this.floorGrid.geometry.dispose();
+      const mat = this.floorGrid.material;
+      if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+      else mat.dispose();
+    }
+    const grid = new THREE.GridHelper(90, 64, mainColor, subColor);
+    grid.position.set(0, 0, -20);
+    this.floorGrid = grid;
+    this.scene.add(grid);
+  }
+
+  private rebuildFrameGrid(baseHex: number, centerHex: number): void {
+    if (this.frameGrid) {
+      this.scene.remove(this.frameGrid);
+      this.frameGrid.geometry.dispose();
+      const mat = this.frameGrid.material;
+      if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+      else mat.dispose();
+    }
 
     const cols = 24;
     const rows = 15;
@@ -302,8 +357,8 @@ export class AimArenaEngine {
     const gridZ = -37.85;
     const positions: number[] = [];
     const colors: number[] = [];
-    const baseCol = new THREE.Color(0x121d33);
-    const centerCol = new THREE.Color(0x1f2e4a);
+    const baseCol = new THREE.Color(baseHex);
+    const centerCol = new THREE.Color(centerHex);
 
     const pushSeg = (x1: number, y1: number, x2: number, y2: number, col: THREE.Color) => {
       positions.push(x1, y1, gridZ, x2, y2, gridZ);
@@ -322,25 +377,33 @@ export class AimArenaEngine {
     const frameGeom = new THREE.BufferGeometry();
     frameGeom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     frameGeom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    const frameGrid = new THREE.LineSegments(
+    this.frameGrid = new THREE.LineSegments(
       frameGeom,
       new THREE.LineBasicMaterial({ vertexColors: true })
     );
-    this.scene.add(frameGrid);
+    this.scene.add(this.frameGrid);
   }
 
   private applyTheme(theme: ArenaTheme): void {
-    const p = THEME_PALETTES[theme] ?? THEME_PALETTES.cyber;
+    const p = THEME_PALETTES[theme] ?? THEME_PALETTES.default;
+    this.ambientLight?.color.setHex(p.ambient);
+
     if (this.config.mapColor) {
       const mapCol = new THREE.Color(this.config.mapColor);
       this.wallMaterial.color.copy(mapCol);
       const bgCol = mapCol.clone().multiplyScalar(0.55);
       this.scene.background = bgCol;
       this.scene.fog = new THREE.FogExp2(bgCol.getHex(), 0.012);
+      const gridMain = mapCol.clone().lerp(new THREE.Color(0xffffff), 0.2).getHex();
+      const gridSub = mapCol.clone().lerp(new THREE.Color(0x000000), 0.25).getHex();
+      this.rebuildFloorGrid(gridMain, gridSub);
+      this.rebuildFrameGrid(gridSub, gridMain);
     } else {
       this.scene.background = new THREE.Color(p.bg);
       this.scene.fog = new THREE.FogExp2(p.bg, 0.012);
       this.wallMaterial.color.setHex(p.wall);
+      this.rebuildFloorGrid(p.floorGridMain, p.floorGridSub);
+      this.rebuildFrameGrid(p.wallGridBase, p.wallGridCenter);
     }
 
     if (this.config.targetColor) {
@@ -349,17 +412,18 @@ export class AimArenaEngine {
       this.targetMaterial.emissive.copy(tgtCol).multiplyScalar(0.7);
       this.particleMaterial.color.copy(tgtCol);
       this.bottomStripMat.color.copy(tgtCol);
+      this.rimLight?.color.copy(tgtCol);
     } else {
       this.targetMaterial.color.setHex(p.target);
       this.targetMaterial.emissive.setHex(p.targetEmissive);
       this.particleMaterial.color.setHex(p.target);
       this.bottomStripMat.color.setHex(p.target);
+      this.rimLight?.color.setHex(p.target);
     }
 
     this.topStripMat.color.setHex(p.accent);
     this.trackingActiveMaterial.color.setHex(p.accent);
     this.trackingActiveMaterial.emissive.setHex(p.accent);
-    this.rimLight?.color.setHex(p.target);
     this.accentLight?.color.setHex(p.accent);
   }
 

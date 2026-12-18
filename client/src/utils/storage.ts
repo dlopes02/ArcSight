@@ -45,7 +45,7 @@ export const DEFAULT_APP_SETTINGS: CachedAppSettings = {
   targetDpi: 800,
   fov: 103,
   crosshair: {
-    color: '#00f5d4',
+    color: '#ffffff',
     size: 6,
     thickness: 2,
     gap: 3,
@@ -66,7 +66,7 @@ export const DEFAULT_ARENA_SETTINGS: CachedArenaSettings = {
   playerName: 'Player',
   durationSec: 30,
   targetSize: 'normal',
-  theme: 'cyber',
+  theme: 'default',
   targetScale: 1.0,
   targetDistance: 1.0,
   targetColor: null,
@@ -139,7 +139,13 @@ export function loadAppSettings(): CachedAppSettings {
         typeof parsed.ambientOn === 'boolean'
           ? parsed.ambientOn
           : DEFAULT_APP_SETTINGS.ambientOn,
-      ambientVolume: DEFAULT_APP_SETTINGS.ambientVolume
+      ambientVolume:
+        typeof parsed.ambientVolume === 'number' &&
+        Number.isFinite(parsed.ambientVolume) &&
+        parsed.ambientVolume >= 0 &&
+        parsed.ambientVolume <= 1
+          ? parsed.ambientVolume
+          : DEFAULT_APP_SETTINGS.ambientVolume
     };
   } catch {
     return DEFAULT_APP_SETTINGS;
@@ -177,7 +183,7 @@ export function loadArenaSettings(): CachedArenaSettings {
     const validHitSounds: HitSoundProfile[] = ['light', 'normal', 'heavy'];
     const validDurations = [15, 30, 60, 0];
     const validSizes: TargetSizePreset[] = ['small', 'normal', 'large'];
-    const validThemes: ArenaTheme[] = ['cyber', 'tactical', 'crimson'];
+    const validThemes: ArenaTheme[] = ['default', 'cyber', 'tactical', 'crimson'];
 
     return {
       mode:

@@ -8,7 +8,7 @@ export type TrainingMode =
   | 'strafetrack'
   | 'peekhold'
   | 'counterstrafe';
-export type ArenaTheme = 'cyber' | 'tactical' | 'crimson';
+export type ArenaTheme = 'default' | 'cyber' | 'tactical' | 'crimson';
 export type TargetSizePreset = 'small' | 'normal' | 'large';
 
 export interface SessionTelemetry {

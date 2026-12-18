@@ -106,7 +106,7 @@ export interface Translations {
     >;
     weapons: Record<'silenced' | 'rifle' | 'heavy', { label: string; sub: string }>;
     targetSizes: Record<'small' | 'normal' | 'large', string>;
-    themes: Record<'cyber' | 'tactical' | 'crimson', string>;
+    themes: Record<'default' | 'cyber' | 'tactical' | 'crimson', string>;
     enterFullscreen: string;
     exitFullscreen: string;
     fullscreenTitle: string;
@@ -414,6 +414,7 @@ export const translations: Record<Language, Translations> = {
         large: 'Warmup'
       },
       themes: {
+        default: 'Default',
         cyber: 'Cyber Neon',
         tactical: 'Valorant Range',
         crimson: 'Crimson Red'
@@ -720,6 +721,7 @@ export const translations: Record<Language, Translations> = {
         large: 'Warmup'
       },
       themes: {
+        default: 'Default',
         cyber: 'Cyber Neon',
         tactical: 'Valorant Range',
         crimson: 'Crimson Red'

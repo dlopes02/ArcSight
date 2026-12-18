@@ -83,7 +83,7 @@ const MODE_IDS: TrainingMode[] = [
 
 const WEAPON_IDS: WeaponProfile[] = ['silenced', 'rifle', 'heavy'];
 
-const THEME_IDS: ArenaTheme[] = ['cyber', 'tactical', 'crimson'];
+const THEME_IDS: ArenaTheme[] = ['default', 'cyber', 'tactical', 'crimson'];
 
 const TARGET_SIZE_IDS: TargetSizePreset[] = ['small', 'normal', 'large'];
 
@@ -560,7 +560,11 @@ export function Arena3D({
                 key={thId}
                 type="button"
                 className={`chip ${theme === thId ? 'chip-active' : ''}`}
-                onClick={() => setTheme(thId)}
+                onClick={() => {
+                  setTheme(thId);
+                  setTargetColor(null);
+                  setMapColor(null);
+                }}
               >
                 {t.arena.themes[thId]}
               </button>

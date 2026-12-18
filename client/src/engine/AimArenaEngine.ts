@@ -290,7 +290,7 @@ export class AimArenaEngine {
     this.scene.add(bottomStrip);
 
     const topStrip = new THREE.Mesh(new THREE.BoxGeometry(52, 0.06, 0.06), this.topStripMat);
-    topStrip.position.set(0, 12.2, -37.9);
+    topStrip.position.set(0, 18.2, -37.9);
     this.scene.add(topStrip);
 
     const frameGrid = new THREE.GridHelper(32, 24, 0x1f2e4a, 0x121d33);

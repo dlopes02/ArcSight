@@ -253,88 +253,13 @@ const SEED_PROFILES: SetupProfile[] = [
   }
 ];
 
-const SEED_SESSIONS: AimSession[] = [
-  {
-    id: 1,
-    playerName: 'Vektor',
-    mode: 'gridshot',
-    gameId: 'valorant',
-    dpi: 800,
-    sensitivity: 0.35,
-    cmPer360: 46.65,
-    score: 58400,
-    accuracy: 93.4,
-    avgReactionMs: 248,
-    hits: 71,
-    shots: 76,
-    durationSec: 30,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 2,
-    playerName: 'KiraFPS',
-    mode: 'gridshot',
-    gameId: 'cs2',
-    dpi: 800,
-    sensitivity: 1.1,
-    cmPer360: 47.23,
-    score: 52100,
-    accuracy: 89.2,
-    avgReactionMs: 274,
-    hits: 64,
-    shots: 72,
-    durationSec: 30,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 3,
-    playerName: 'Nyx',
-    mode: 'tracking',
-    gameId: 'apex',
-    dpi: 1600,
-    sensitivity: 0.9,
-    cmPer360: 28.86,
-    score: 44900,
-    accuracy: 84.5,
-    avgReactionMs: 190,
-    hits: 142,
-    shots: 168,
-    durationSec: 30,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 4,
-    playerName: 'ZeroLatency',
-    mode: 'micro',
-    gameId: 'valorant',
-    dpi: 800,
-    sensitivity: 0.28,
-    cmPer360: 58.32,
-    score: 41200,
-    accuracy: 95.1,
-    avgReactionMs: 312,
-    hits: 58,
-    shots: 61,
-    durationSec: 30,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 5,
-    playerName: 'OneTapKing',
-    mode: 'reflex',
-    gameId: 'cs2',
-    dpi: 800,
-    sensitivity: 1.25,
-    cmPer360: 41.56,
-    score: 48700,
-    accuracy: 91.8,
-    avgReactionMs: 215,
-    hits: 45,
-    shots: 49,
-    durationSec: 30,
-    createdAt: new Date().toISOString()
-  }
-];
+function isLegacySeedSession(s: AimSession): boolean {
+  return (
+    s.id >= 1 &&
+    s.id <= 5 &&
+    ['Vektor', 'KiraFPS', 'Nyx', 'ZeroLatency', 'OneTapKing'].includes(s.playerName)
+  );
+}
 
 export function getLocalProfiles(): SetupProfile[] {
   try {
@@ -408,13 +333,16 @@ export function getAllLocalSessions(): AimSession[] {
 function getAllLocalSessionsRaw(): AimSession[] {
   try {
     const raw = localStorage.getItem(SESSIONS_KEY);
-    if (!raw) {
-      localStorage.setItem(SESSIONS_KEY, JSON.stringify(SEED_SESSIONS));
-      return SEED_SESSIONS;
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as AimSession[];
+    if (!Array.isArray(parsed)) return [];
+    const cleaned = parsed.filter((s) => !isLegacySeedSession(s));
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(SESSIONS_KEY, JSON.stringify(cleaned));
     }
-    return JSON.parse(raw) as AimSession[];
+    return cleaned;
   } catch {
-    return SEED_SESSIONS;
+    return [];
   }
 }
 

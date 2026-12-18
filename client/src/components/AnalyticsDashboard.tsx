@@ -27,9 +27,15 @@ const RANKS: BenchmarkRank[] = [
   { name: 'CHALLENGER', color: '#00f5d4', minScore: 70000 }
 ];
 
-export function computeBenchmarkInfo(sessions: AimSession[]) {
+export function computeBenchmarkInfo(sessions: AimSession[], pt = false) {
   if (sessions.length === 0) {
-    return { rank: RANKS[0], nextRank: RANKS[1], avgScore: 0, progressPct: 0 };
+    return {
+      isUnranked: true,
+      rank: { name: pt ? 'SEM RANK' : 'UNRANKED', color: '#94a3b8', minScore: 0 },
+      nextRank: RANKS[0],
+      avgScore: 0,
+      progressPct: 0
+    };
   }
   const topScores = [...sessions]
     .sort((a, b) => b.score - a.score)
@@ -53,7 +59,7 @@ export function computeBenchmarkInfo(sessions: AimSession[]) {
             Math.round(((avgScore - rank.minScore) / Math.max(1, nextRank.minScore - rank.minScore)) * 100)
           )
         );
-  return { rank, nextRank, avgScore, progressPct };
+  return { isUnranked: false, rank, nextRank, avgScore, progressPct };
 }
 
 export function AnalyticsDashboard({
@@ -68,7 +74,7 @@ export function AnalyticsDashboard({
   const [filterMode, setFilterMode] = useState<'all' | TrainingMode>('all');
   const [appliedDelta, setAppliedDelta] = useState<number | null>(null);
 
-  const benchmark = useMemo(() => computeBenchmarkInfo(sessions), [sessions]);
+  const benchmark = useMemo(() => computeBenchmarkInfo(sessions, pt), [sessions, pt]);
 
   const radarAxes = useMemo(() => {
     const byModes = (modes: TrainingMode[], fallback = 48) => {
@@ -153,9 +159,13 @@ export function AnalyticsDashboard({
               {benchmark.rank.name}
             </span>
             <div>
-              <strong>{benchmark.avgScore.toLocaleString()} PTS</strong>
+              <strong>{benchmark.isUnranked ? '—' : `${benchmark.avgScore.toLocaleString()} PTS`}</strong>
               <span className="muted-inline">
-                {pt ? 'Média Top 8 · Próximo:' : 'Top 8 Avg · Next:'} {benchmark.nextRank.name} ({benchmark.progressPct}%)
+                {benchmark.isUnranked
+                  ? pt
+                    ? 'Completa a 1ª sessão para obter rank'
+                    : 'Complete your 1st session to get ranked'
+                  : `${pt ? 'Média Top 8 · Próximo:' : 'Top 8 Avg · Next:'} ${benchmark.nextRank.name} (${benchmark.progressPct}%)`}
               </span>
             </div>
           </div>

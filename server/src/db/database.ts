@@ -241,22 +241,4 @@ function seedInitialData(db: DatabaseSync): void {
       JSON.stringify({ color: '#ff4655', size: 5, thickness: 2, gap: 2, dot: false })
     );
   }
-
-  const sessionCount = (
-    db.prepare('SELECT COUNT(*) as count FROM aim_sessions').get() as { count: number }
-  ).count;
-
-  if (sessionCount === 0) {
-    const insertSession = db.prepare(`
-      INSERT INTO aim_sessions (
-        player_name, mode, game_id, dpi, sensitivity, cm_per_360,
-        score, accuracy, avg_reaction_ms, hits, shots, duration_sec
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    insertSession.run('Vektor', 'gridshot', 'valorant', 800, 0.35, 46.65, 58400, 93.4, 248, 71, 76, 30);
-    insertSession.run('KiraFPS', 'gridshot', 'cs2', 800, 1.1, 47.23, 52100, 89.2, 274, 64, 72, 30);
-    insertSession.run('Nyx', 'tracking', 'apex', 1600, 0.9, 28.86, 44900, 84.5, 190, 142, 168, 30);
-    insertSession.run('ZeroLatency', 'micro', 'valorant', 800, 0.28, 58.32, 41200, 95.1, 312, 58, 61, 30);
-  }
 }

@@ -28,7 +28,7 @@ export function HomeHub({
 }: HomeHubProps) {
   const { language } = useLanguage();
   const pt = language === 'pt';
-  const benchmark = computeBenchmarkInfo(sessions);
+  const benchmark = computeBenchmarkInfo(sessions, pt);
 
   return (
     <section className="hub-stack">

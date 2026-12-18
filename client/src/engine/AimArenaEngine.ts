@@ -295,8 +295,8 @@ export class AimArenaEngine {
 
     const frameGrid = new THREE.GridHelper(32, 24, 0x1f2e4a, 0x121d33);
     frameGrid.rotation.x = Math.PI / 2;
-    frameGrid.scale.set(1.25, 1, 0.75);
-    frameGrid.position.set(0, 6.2, -37.85);
+    frameGrid.scale.set(1.25, 1, 18.1 / 32);
+    frameGrid.position.set(0, 9.15, -37.85);
     this.scene.add(frameGrid);
   }
 

@@ -151,7 +151,10 @@ export function HomeHub({
                 </span>
               </div>
               <div className="pro-chip-meta">
-                <span>{preset.dpi} DPI · {preset.sens}</span>
+                <div className="pro-chip-specs">
+                  <span>{preset.dpi} DPI</span>
+                  <span>Sens {preset.sens}</span>
+                </div>
                 <strong>{preset.cm360} cm/360°</strong>
               </div>
             </button>

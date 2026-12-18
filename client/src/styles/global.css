@@ -2257,3 +2257,9 @@ a:focus-visible {
   color: var(--cyan);
   border: 1px solid rgba(0, 245, 212, 0.28);
 }
+
+.pro-chip-specs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

@@ -190,9 +190,10 @@ export function ConverterPanel({
               </div>
               <span className="pro-team">{pro.team}</span>
               <div className="pro-specs">
-                <span>
-                  {pro.dpi} DPI · {t.converter.sensLabel} {pro.sens}
-                </span>
+                <div className="pro-chip-specs">
+                  <span>{pro.dpi} DPI</span>
+                  <span>Sens {pro.sens}</span>
+                </div>
                 <span className="pro-cm">{pro.cm360} cm/360°</span>
               </div>
             </button>

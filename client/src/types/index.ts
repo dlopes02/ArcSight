@@ -1,6 +1,26 @@
-export type TrainingMode = 'gridshot' | 'tracking' | 'micro' | 'reflex';
+export type TrainingMode =
+  | 'gridshot'
+  | 'tracking'
+  | 'micro'
+  | 'reflex'
+  | 'sixshot'
+  | 'switching'
+  | 'strafetrack'
+  | 'peekhold'
+  | 'counterstrafe';
 export type ArenaTheme = 'cyber' | 'tactical' | 'crimson';
 export type TargetSizePreset = 'small' | 'normal' | 'large';
+
+export interface SessionTelemetry {
+  overshoots: number;
+  undershoots: number;
+  avgTimeToTargetMs: number;
+  avgMicroCorrectionMs: number;
+  quadrantMisses: { tl: number; tr: number; bl: number; br: number };
+  sensAdvice: 'raise' | 'lower' | 'optimal';
+  suggestedCmDeltaPct: number;
+  counterStrafeAvgErrorMs?: number;
+}
 
 export interface GameDefinition {
   id: string;
@@ -80,6 +100,7 @@ export interface AimSession {
   hits: number;
   shots: number;
   durationSec: number;
+  telemetry?: SessionTelemetry;
   createdAt: string;
 }
 
@@ -95,4 +116,7 @@ export interface ArenaHudStats {
   bestStreak: number;
   isLocked: boolean;
   hitFlashId: number;
+  rawInputActive?: boolean;
+  moveInaccuracy?: number;
+  telemetry?: SessionTelemetry;
 }

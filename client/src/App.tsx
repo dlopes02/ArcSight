@@ -1,12 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Crosshair, Crown, Globe, Music, SlidersHorizontal, Trophy, Zap } from 'lucide-react';
+import {
+  BarChart3,
+  Crosshair,
+  Globe,
+  Home,
+  Music,
+  SlidersHorizontal,
+  Zap
+} from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext';
 import { soundEngine } from './engine/sound';
-import { loadAppSettings, saveAppSettings } from './utils/storage';
+import { loadAppSettings, loadArenaSettings, saveAppSettings } from './utils/storage';
+import { WARMUP_PLAYLISTS, type WarmupPlaylist } from './domain/playlists';
 import {
   convertSensitivityApi,
   createProfile,
   deleteProfile,
+  fetchAllSessions,
   fetchGames,
   fetchLeaderboard,
   fetchProfiles,
@@ -15,6 +25,8 @@ import {
 import { ConverterPanel } from './components/ConverterPanel';
 import { ProfilesLeaderboard } from './components/ProfilesLeaderboard';
 import { VipLab } from './components/VipLab';
+import { HomeHub } from './components/HomeHub';
+import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 
 const Arena3D = lazy(() =>
   import('./components/Arena3D').then((m) => ({ default: m.Arena3D }))
@@ -30,12 +42,17 @@ import type {
   TrainingMode
 } from './types';
 
-type ActiveTab = 'converter' | 'arena' | 'viplab' | 'profiles';
+type ActiveTab = 'hub' | 'arena' | 'converter' | 'lab' | 'analytics';
 
 export function App() {
   const { language, setLanguage, t } = useLanguage();
   const [initialSettings] = useState(() => loadAppSettings());
-  const [activeTab, setActiveTab] = useState<ActiveTab>('converter');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('hub');
+  const [lastMode, setLastMode] = useState<TrainingMode>(() => loadArenaSettings().mode);
+  const [activePlaylist, setActivePlaylist] = useState<WarmupPlaylist | null>(null);
+  const [playlistStepIdx, setPlaylistStepIdx] = useState(0);
+  const [analyticsSubTab, setAnalyticsSubTab] = useState<'overview' | 'leaderboard'>('overview');
+  const [allSessions, setAllSessions] = useState<AimSession[]>([]);
   const [ambientOn, setAmbientOn] = useState(initialSettings.ambientOn);
   const [games, setGames] = useState<GameDefinition[]>([]);
   const [loadingInit, setLoadingInit] = useState(true);
@@ -91,8 +108,9 @@ export function App() {
   const loadLeaderboard = useCallback(async (mode: TrainingMode) => {
     setLoadingLeaderboard(true);
     try {
-      const data = await fetchLeaderboard(mode);
+      const [data, sessions] = await Promise.all([fetchLeaderboard(mode), fetchAllSessions()]);
       setLeaderboard(data);
+      setAllSessions(sessions);
     } catch {
       // keep existing leaderboard
     } finally {
@@ -222,6 +240,28 @@ export function App() {
     soundEngine.setAmbientEnabled(next);
   };
 
+  const handleApplyAutoSens = (cmDeltaPct: number) => {
+    const factor = 1 / (1 + cmDeltaPct / 100);
+    setSourceSens((prev) => Math.max(0.01, Math.round(prev * factor * 10000) / 10000));
+  };
+
+  const handleStartPlaylist = (playlist: WarmupPlaylist) => {
+    setActivePlaylist(playlist);
+    setPlaylistStepIdx(0);
+    setActiveTab('arena');
+  };
+
+  const handleStartAutoSensTest = () => {
+    const pl = WARMUP_PLAYLISTS.find((p) => p.id === 'auto-sens') ?? WARMUP_PLAYLISTS[0];
+    handleStartPlaylist(pl);
+  };
+
+  const handleQuickPlayMode = (mode: TrainingMode) => {
+    setActivePlaylist(null);
+    setLastMode(mode);
+    setActiveTab('arena');
+  };
+
   const targetGame = games.find((g) => g.id === targetGameId);
 
   return (
@@ -234,9 +274,7 @@ export function App() {
           <div>
             <div className="brand-title-row">
               <h1>ArcSight</h1>
-              <span className="vip-crown-pill">
-                <Crown size={11} /> VIP
-              </span>
+              <span className="pro-pill">PRO</span>
             </div>
             <span>{t.brand.subtitle}</span>
           </div>
@@ -245,11 +283,11 @@ export function App() {
         <nav className="main-nav" aria-label={t.nav.ariaLabel}>
           <button
             type="button"
-            className={`nav-pill ${activeTab === 'converter' ? 'nav-pill-active' : ''}`}
-            onClick={() => setActiveTab('converter')}
+            className={`nav-pill ${activeTab === 'hub' ? 'nav-pill-active' : ''}`}
+            onClick={() => setActiveTab('hub')}
           >
-            <SlidersHorizontal size={16} />
-            {t.nav.converter}
+            <Home size={16} />
+            {t.nav.hub}
           </button>
           <button
             type="button"
@@ -261,20 +299,43 @@ export function App() {
           </button>
           <button
             type="button"
-            className={`nav-pill ${activeTab === 'viplab' ? 'nav-pill-active' : ''}`}
-            onClick={() => setActiveTab('viplab')}
+            className={`nav-pill ${activeTab === 'converter' ? 'nav-pill-active' : ''}`}
+            onClick={() => setActiveTab('converter')}
+          >
+            <SlidersHorizontal size={16} />
+            {t.nav.converter}
+          </button>
+          <button
+            type="button"
+            className={`nav-pill ${activeTab === 'lab' ? 'nav-pill-active' : ''}`}
+            onClick={() => setActiveTab('lab')}
           >
             <Zap size={16} />
             {t.nav.viplab}
           </button>
           <button
             type="button"
-            className={`nav-pill ${activeTab === 'profiles' ? 'nav-pill-active' : ''}`}
-            onClick={() => setActiveTab('profiles')}
+            className={`nav-pill ${activeTab === 'analytics' ? 'nav-pill-active' : ''}`}
+            onClick={() => setActiveTab('analytics')}
           >
-            <Trophy size={16} />
+            <BarChart3 size={16} />
             {t.nav.profiles}
           </button>
+        </nav>
+
+        <div className="topbar-utils">
+          {conversion && (
+            <button
+              type="button"
+              className="loadout-pill"
+              onClick={() => setActiveTab('converter')}
+              title={language === 'pt' ? 'Setup ativo — clicar para editar' : 'Active loadout — click to edit'}
+            >
+              <span>{targetGame?.shortName ?? 'FPS'}</span>
+              <strong>{conversion.targetSensitivity}</strong>
+              <span>· {conversion.cmPer360} cm</span>
+            </button>
+          )}
           <button
             type="button"
             className={`nav-pill ${ambientOn ? 'nav-pill-ambient' : ''}`}
@@ -283,7 +344,6 @@ export function App() {
             title={ambientOn ? t.nav.ambientDisableTitle : t.nav.ambientEnableTitle}
           >
             <Music size={15} />
-            {ambientOn ? t.nav.ambientOn : t.nav.ambientOff}
           </button>
           <div className="lang-switcher" role="group" aria-label={t.nav.languageLabel}>
             <Globe size={15} className="lang-switcher-icon" aria-hidden="true" />
@@ -304,7 +364,7 @@ export function App() {
               EN
             </button>
           </div>
-        </nav>
+        </div>
       </header>
 
       <main className="main-content">
@@ -316,6 +376,19 @@ export function App() {
           </div>
         ) : (
           <>
+            {activeTab === 'hub' && (
+              <HomeHub
+                targetGame={targetGame}
+                conversion={conversion}
+                sessions={allSessions}
+                lastMode={lastMode}
+                onStartPlaylist={handleStartPlaylist}
+                onQuickPlayMode={handleQuickPlayMode}
+                onApplyProPreset={handleApplyProPreset}
+                onNavigate={setActiveTab}
+              />
+            )}
+
             {activeTab === 'converter' && (
               <ConverterPanel
                 games={games}
@@ -337,6 +410,7 @@ export function App() {
                 onSwapGames={handleSwapGames}
                 onApplyProPreset={handleApplyProPreset}
                 onLaunchArena={() => setActiveTab('arena')}
+                onStartAutoSens={handleStartAutoSensTest}
                 onSaveProfile={handleSaveProfile}
               />
             )}
@@ -352,6 +426,12 @@ export function App() {
                   conversion={conversion}
                   fov={fov}
                   crosshair={crosshair}
+                  initialMode={lastMode}
+                  activePlaylist={activePlaylist}
+                  playlistStepIdx={playlistStepIdx}
+                  onAdvancePlaylist={() => setPlaylistStepIdx((i) => i + 1)}
+                  onClearPlaylist={() => setActivePlaylist(null)}
+                  onApplyAutoSens={handleApplyAutoSens}
                   onChangeCrosshair={setCrosshair}
                   onSessionSaved={() => void loadLeaderboard(leaderboardMode)}
                   onSaveSession={async (payload) => {
@@ -361,20 +441,49 @@ export function App() {
               </Suspense>
             )}
 
-            {activeTab === 'viplab' && <VipLab />}
+            {activeTab === 'lab' && <VipLab />}
 
-            {activeTab === 'profiles' && (
-              <ProfilesLeaderboard
-                games={games}
-                profiles={profiles}
-                leaderboard={leaderboard}
-                leaderboardMode={leaderboardMode}
-                loadingProfiles={loadingProfiles}
-                loadingLeaderboard={loadingLeaderboard}
-                onChangeLeaderboardMode={setLeaderboardMode}
-                onLoadProfile={handleLoadProfile}
-                onDeleteProfile={handleDeleteProfile}
-              />
+            {activeTab === 'analytics' && (
+              <div className="analytics-page">
+                <div className="subtab-bar">
+                  <button
+                    type="button"
+                    className={`nav-pill ${analyticsSubTab === 'overview' ? 'nav-pill-active' : ''}`}
+                    onClick={() => setAnalyticsSubTab('overview')}
+                  >
+                    {language === 'pt' ? 'Radar, Evolução & Telemetria' : 'Radar, Progression & Telemetry'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-pill ${analyticsSubTab === 'leaderboard' ? 'nav-pill-active' : ''}`}
+                    onClick={() => setAnalyticsSubTab('leaderboard')}
+                  >
+                    {language === 'pt' ? 'Perfis Guardados & Ranking' : 'Saved Profiles & Ranking'}
+                  </button>
+                </div>
+
+                {analyticsSubTab === 'overview' ? (
+                  <AnalyticsDashboard
+                    sessions={allSessions}
+                    currentCm360={conversion?.cmPer360 ?? 40}
+                    currentGameShort={targetGame?.shortName ?? 'FPS'}
+                    onApplyAutoSens={handleApplyAutoSens}
+                    onStartAutoSensTest={handleStartAutoSensTest}
+                  />
+                ) : (
+                  <ProfilesLeaderboard
+                    games={games}
+                    profiles={profiles}
+                    leaderboard={leaderboard}
+                    leaderboardMode={leaderboardMode}
+                    loadingProfiles={loadingProfiles}
+                    loadingLeaderboard={loadingLeaderboard}
+                    onChangeLeaderboardMode={setLeaderboardMode}
+                    onLoadProfile={handleLoadProfile}
+                    onDeleteProfile={handleDeleteProfile}
+                  />
+                )}
+              </div>
             )}
           </>
         )}

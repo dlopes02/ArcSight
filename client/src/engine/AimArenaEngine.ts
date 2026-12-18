@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type {
   ArenaHudStats,
   ArenaTheme,
+  SessionTelemetry,
   TargetSizePreset,
   TrainingMode
 } from '../types';
@@ -21,7 +22,13 @@ interface TargetItem {
   mesh: THREE.Mesh;
   gridIndex: number;
   spawnedAt: number;
+  enteredNearAt?: number;
   expiresAt?: number;
+  hp?: number;
+  maxHp?: number;
+  vel?: THREE.Vector3;
+  isHead?: boolean;
+  groupId?: number;
 }
 
 interface BurstParticle {
@@ -102,6 +109,36 @@ export class AimArenaEngine {
   private reactionTimes: number[] = [];
   private hitFlashId = 0;
   private isLocked = false;
+  private rawInputActive = false;
+
+  // Telemetry & Pro modes state
+  private overshoots = 0;
+  private undershoots = 0;
+  private quadrantMisses = { tl: 0, tr: 0, bl: 0, br: 0 };
+  private timeToTargetList: number[] = [];
+  private microCorrectionList: number[] = [];
+  private lastMoveX = 0;
+  private lastMoveY = 0;
+
+  // Strafe tracking state
+  private strafePos = new THREE.Vector3(0, 2.8, -11.5);
+  private strafeVelX = 3.2;
+  private strafeSwitchTimer = 0.65;
+
+  // Peek hold state
+  private coverPillars: THREE.Mesh[] = [];
+  private peekSide: -1 | 1 = 1;
+  private peekProgress = 0;
+  private peekPhase: 'out' | 'hold' | 'in' | 'wait' = 'wait';
+  private peekTimer = 0.3;
+
+  // Counter-strafe state
+  private keyLeftDown = false;
+  private keyRightDown = false;
+  private playerX = 0;
+  private playerVelX = 0;
+  private lastMoveKeyUpAt = 0;
+  private counterStrafeErrors: number[] = [];
 
   private rafId: number | null = null;
   private lastFrameTime = 0;
@@ -120,9 +157,26 @@ export class AimArenaEngine {
 
   private targetGeometryGrid = new THREE.SphereGeometry(0.62, 24, 24);
   private targetGeometryMicro = new THREE.SphereGeometry(0.32, 20, 20);
+  private targetGeometrySixshot = new THREE.SphereGeometry(0.24, 18, 18);
   private targetGeometryReflex = new THREE.SphereGeometry(0.46, 22, 22);
   private targetGeometryTrack = new THREE.SphereGeometry(0.68, 28, 28);
+  private targetGeometryHead = new THREE.SphereGeometry(0.24, 20, 20);
+  private targetGeometryBody = new THREE.CylinderGeometry(0.28, 0.34, 0.95, 16);
+  private coverPillarGeometry = new THREE.BoxGeometry(1.6, 5.2, 0.9);
   private particleGeometry = new THREE.SphereGeometry(0.08, 8, 8);
+
+  private coverMaterial = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.7,
+    metalness: 0.3
+  });
+  private damagedMaterial = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    emissive: 0xd97706,
+    emissiveIntensity: 0.55,
+    roughness: 0.25,
+    metalness: 0.2
+  });
 
   private targetMaterial = new THREE.MeshStandardMaterial({
     color: 0x00f5d4,
@@ -299,8 +353,28 @@ export class AimArenaEngine {
     this.streak = 0;
     this.bestStreak = 0;
     this.reactionTimes = [];
+    this.overshoots = 0;
+    this.undershoots = 0;
+    this.quadrantMisses = { tl: 0, tr: 0, bl: 0, br: 0 };
+    this.timeToTargetList = [];
+    this.microCorrectionList = [];
+    this.lastMoveX = 0;
+    this.lastMoveY = 0;
+    this.strafePos.set(0, 2.8, -11.5);
+    this.strafeVelX = 3.2;
+    this.strafeSwitchTimer = 0.65;
+    this.peekPhase = 'wait';
+    this.peekProgress = 0;
+    this.peekTimer = 0.25;
+    this.keyLeftDown = false;
+    this.keyRightDown = false;
+    this.playerX = 0;
+    this.playerVelX = 0;
+    this.lastMoveKeyUpAt = 0;
+    this.counterStrafeErrors = [];
     this.yaw = 0;
     this.pitch = 0;
+    this.camera.position.set(0, 1.7, 0);
     this.camera.rotation.set(0, 0, 0);
     this.trackingTime = 0;
     this.trackingSampleAccum = 0;
@@ -311,12 +385,34 @@ export class AimArenaEngine {
   }
 
   public requestPointerLock(): void {
-    const canvas = this.renderer.domElement;
+    const canvas = this.renderer.domElement as HTMLCanvasElement & {
+      requestPointerLock: (options?: { unadjustedMovement?: boolean }) => Promise<void> | void;
+    };
     if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
       try {
-        canvas.requestPointerLock();
+        const res = canvas.requestPointerLock({ unadjustedMovement: true });
+        if (res && typeof (res as Promise<void>).then === 'function') {
+          (res as Promise<void>)
+            .then(() => {
+              this.rawInputActive = true;
+              this.emitHud();
+            })
+            .catch(() => {
+              this.rawInputActive = false;
+              try {
+                canvas.requestPointerLock();
+              } catch {
+                // ignore
+              }
+            });
+        }
       } catch {
-        // Ignore if browser rejects outside user gesture
+        this.rawInputActive = false;
+        try {
+          canvas.requestPointerLock();
+        } catch {
+          // Ignore if browser rejects outside user gesture
+        }
       }
     }
   }
@@ -330,21 +426,25 @@ export class AimArenaEngine {
       this.scene.remove(this.trackingTarget);
       this.trackingTarget = null;
     }
+    for (const p of this.coverPillars) {
+      this.scene.remove(p);
+    }
+    this.coverPillars = [];
   }
 
   private getGridPositions(): THREE.Vector3[] {
     const positions: THREE.Vector3[] = [];
-    const cols = this.config.mode === 'reflex' ? 5 : 4;
-    const rows = 3;
-    const isMicro = this.config.mode === 'micro';
-    const spacingX = isMicro ? 1.55 : 2.45;
-    const spacingY = isMicro ? 1.2 : 1.9;
+    const cols = this.config.mode === 'reflex' || this.config.mode === 'sixshot' ? 5 : 4;
+    const rows = this.config.mode === 'sixshot' ? 4 : 3;
+    const isMicro = this.config.mode === 'micro' || this.config.mode === 'sixshot';
+    const spacingX = this.config.mode === 'sixshot' ? 2.1 : isMicro ? 1.55 : 2.45;
+    const spacingY = this.config.mode === 'sixshot' ? 1.3 : isMicro ? 1.2 : 1.9;
     const z = isMicro ? -15.5 : this.config.mode === 'reflex' ? -13.5 : -12;
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const x = (c - (cols - 1) / 2) * spacingX;
-        const y = 2.0 + r * spacingY;
+        const y = 1.9 + r * spacingY;
         positions.push(new THREE.Vector3(x, y, z));
       }
     }
@@ -359,9 +459,9 @@ export class AimArenaEngine {
     this.clearTargets();
     const scale = this.currentScale();
 
-    if (this.config.mode === 'tracking') {
+    if (this.config.mode === 'tracking' || this.config.mode === 'strafetrack') {
       const mesh = new THREE.Mesh(this.targetGeometryTrack, this.targetMaterial);
-      mesh.scale.setScalar(scale);
+      mesh.scale.setScalar(this.config.mode === 'strafetrack' ? scale * 0.85 : scale);
       mesh.position.set(0, 2.8, -11.5);
       this.scene.add(mesh);
       this.trackingTarget = mesh;
@@ -373,10 +473,72 @@ export class AimArenaEngine {
       return;
     }
 
+    if (this.config.mode === 'switching') {
+      for (let i = 0; i < 4; i++) {
+        this.spawnSwitchingTarget(i);
+      }
+      return;
+    }
+
+    if (this.config.mode === 'peekhold') {
+      const leftPillar = new THREE.Mesh(this.coverPillarGeometry, this.coverMaterial);
+      leftPillar.position.set(-2.6, 2.6, -11.2);
+      const rightPillar = new THREE.Mesh(this.coverPillarGeometry, this.coverMaterial);
+      rightPillar.position.set(2.6, 2.6, -11.2);
+      this.scene.add(leftPillar, rightPillar);
+      this.coverPillars.push(leftPillar, rightPillar);
+      this.spawnPeekTarget();
+      return;
+    }
+
+    const count = this.config.mode === 'sixshot' ? 6 : 3;
     const used = new Set<number>();
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < count; i++) {
       this.spawnGridTarget(used);
     }
+  }
+
+  private spawnSwitchingTarget(idx: number): void {
+    const mesh = new THREE.Mesh(this.targetGeometryGrid, this.targetMaterial);
+    mesh.scale.setScalar(this.currentScale() * 0.9);
+    const x = (Math.random() - 0.5) * 9;
+    const y = 2.0 + Math.random() * 3.0;
+    const z = -11.5 - Math.random() * 2.5;
+    mesh.position.set(x, y, z);
+    this.scene.add(mesh);
+    this.targets.push({
+      mesh,
+      gridIndex: idx,
+      spawnedAt: performance.now(),
+      hp: 3,
+      maxHp: 3,
+      vel: new THREE.Vector3((Math.random() > 0.5 ? 1 : -1) * (2.4 + Math.random() * 1.8), (Math.random() - 0.5) * 1.2, 0)
+    });
+  }
+
+  private spawnPeekTarget(): void {
+    for (const t of this.targets) this.scene.remove(t.mesh);
+    this.targets = [];
+    this.peekSide = Math.random() > 0.5 ? 1 : -1;
+    this.peekPhase = 'out';
+    this.peekProgress = 0;
+    this.peekTimer = 0.75 + Math.random() * 0.55;
+
+    const baseX = this.peekSide * 2.6;
+    const body = new THREE.Mesh(this.targetGeometryBody, this.targetMaterial);
+    body.scale.setScalar(this.currentScale());
+    body.position.set(baseX, 2.0, -12.4);
+
+    const head = new THREE.Mesh(this.targetGeometryHead, this.trackingActiveMaterial);
+    head.scale.setScalar(this.currentScale());
+    head.position.set(baseX, 2.68, -12.4);
+
+    this.scene.add(body, head);
+    const now = performance.now();
+    this.targets.push(
+      { mesh: head, gridIndex: 0, spawnedAt: now, isHead: true },
+      { mesh: body, gridIndex: 1, spawnedAt: now, isHead: false }
+    );
   }
 
   private spawnReflexTarget(lastIndex = -1): void {
@@ -412,7 +574,11 @@ export class AimArenaEngine {
     excludeIndices.add(chosen);
 
     const geom =
-      this.config.mode === 'micro' ? this.targetGeometryMicro : this.targetGeometryGrid;
+      this.config.mode === 'sixshot'
+        ? this.targetGeometrySixshot
+        : this.config.mode === 'micro'
+          ? this.targetGeometryMicro
+          : this.targetGeometryGrid;
     const mesh = new THREE.Mesh(geom, this.targetMaterial);
     mesh.scale.setScalar(this.currentScale());
     mesh.position.copy(grid[chosen]);
@@ -442,9 +608,105 @@ export class AimArenaEngine {
     }
   }
 
+  private handleKeyDown = (e: KeyboardEvent): void => {
+    if (this.config.mode !== 'counterstrafe' || this.state !== 'playing') return;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') this.keyLeftDown = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') this.keyRightDown = true;
+  };
+
+  private handleKeyUp = (e: KeyboardEvent): void => {
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+      if (this.keyLeftDown) this.lastMoveKeyUpAt = performance.now();
+      this.keyLeftDown = false;
+    }
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+      if (this.keyRightDown) this.lastMoveKeyUpAt = performance.now();
+      this.keyRightDown = false;
+    }
+  };
+
+  private recordMissTelemetry(): void {
+    const candidates = this.trackingTarget
+      ? [this.trackingTarget.position]
+      : this.targets.map((t) => t.mesh.position);
+    if (candidates.length === 0) return;
+
+    let bestDist = Infinity;
+    let bestNdcX = 0;
+    let bestNdcY = 0;
+    const proj = new THREE.Vector3();
+    for (const pos of candidates) {
+      proj.copy(pos).project(this.camera);
+      const d = Math.hypot(proj.x, proj.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestNdcX = proj.x;
+        bestNdcY = proj.y;
+      }
+    }
+
+    if (bestNdcX < 0 && bestNdcY >= 0) this.quadrantMisses.tl += 1;
+    else if (bestNdcX >= 0 && bestNdcY >= 0) this.quadrantMisses.tr += 1;
+    else if (bestNdcX < 0 && bestNdcY < 0) this.quadrantMisses.bl += 1;
+    else this.quadrantMisses.br += 1;
+
+    // If cursor movement was opposite to target's remaining NDC offset, player overshot
+    const dot = this.lastMoveX * bestNdcX + -this.lastMoveY * bestNdcY;
+    if (dot < -0.05) this.overshoots += 1;
+    else this.undershoots += 1;
+  }
+
+  private buildTelemetry(): SessionTelemetry {
+    const avgTimeToTargetMs =
+      this.timeToTargetList.length > 0
+        ? Math.round(
+            this.timeToTargetList.reduce((s, v) => s + v, 0) / this.timeToTargetList.length
+          )
+        : 0;
+    const avgMicroCorrectionMs =
+      this.microCorrectionList.length > 0
+        ? Math.round(
+            this.microCorrectionList.reduce((s, v) => s + v, 0) /
+              this.microCorrectionList.length
+          )
+        : 0;
+
+    let sensAdvice: SessionTelemetry['sensAdvice'] = 'optimal';
+    let suggestedCmDeltaPct = 0;
+    if (this.overshoots > this.undershoots * 1.35 && this.overshoots >= 3) {
+      sensAdvice = 'lower';
+      suggestedCmDeltaPct = 8;
+    } else if (this.undershoots > this.overshoots * 1.35 && this.undershoots >= 3) {
+      sensAdvice = 'raise';
+      suggestedCmDeltaPct = -8;
+    }
+
+    const counterStrafeAvgErrorMs =
+      this.counterStrafeErrors.length > 0
+        ? Math.round(
+            this.counterStrafeErrors.reduce((s, v) => s + v, 0) /
+              this.counterStrafeErrors.length
+          )
+        : undefined;
+
+    return {
+      overshoots: this.overshoots,
+      undershoots: this.undershoots,
+      avgTimeToTargetMs,
+      avgMicroCorrectionMs,
+      quadrantMisses: { ...this.quadrantMisses },
+      sensAdvice,
+      suggestedCmDeltaPct,
+      ...(counterStrafeAvgErrorMs !== undefined ? { counterStrafeAvgErrorMs } : {})
+    };
+  }
+
   private handlePointerMove = (e: MouseEvent): void => {
     if (!this.isLocked || this.state !== 'playing') return;
     if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return;
+
+    this.lastMoveX = e.movementX;
+    this.lastMoveY = e.movementY;
 
     const radPerCount = this.config.degreesPerCount * DEG_TO_RAD;
     this.yaw -= e.movementX * radPerCount;
@@ -456,6 +718,17 @@ export class AimArenaEngine {
 
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = this.pitch;
+
+    // Record first entry into target's near cone for Time-to-Target vs Micro-Correction
+    const now = performance.now();
+    const proj = new THREE.Vector3();
+    for (const t of this.targets) {
+      if (t.enteredNearAt !== undefined) continue;
+      proj.copy(t.mesh.position).project(this.camera);
+      if (Math.hypot(proj.x, proj.y) < 0.14) {
+        t.enteredNearAt = now;
+      }
+    }
   };
 
   private handleMouseDown = (e: MouseEvent): void => {
@@ -468,9 +741,32 @@ export class AimArenaEngine {
       return;
     }
 
-    if (this.state !== 'playing' || this.config.mode === 'tracking') return;
+    if (
+      this.state !== 'playing' ||
+      this.config.mode === 'tracking' ||
+      this.config.mode === 'strafetrack' ||
+      this.config.mode === 'switching'
+    ) {
+      return;
+    }
 
     this.shots += 1;
+
+    // Counter-strafe inaccuracy check
+    if (this.config.mode === 'counterstrafe') {
+      const speed = Math.abs(this.playerVelX);
+      if (this.lastMoveKeyUpAt > 0) {
+        this.counterStrafeErrors.push(Math.min(Math.round(performance.now() - this.lastMoveKeyUpAt), 500));
+      }
+      if (speed > 1.25) {
+        this.streak = 0;
+        this.score = Math.max(0, this.score - 120);
+        soundEngine.playMiss();
+        this.emitHud();
+        return;
+      }
+    }
+
     this.raycaster.setFromCamera(this.centerNdc, this.camera);
     const meshes = this.targets.map((t) => t.mesh);
     const intersects = this.raycaster.intersectObjects(meshes, false);
@@ -480,8 +776,17 @@ export class AimArenaEngine {
       const idx = this.targets.findIndex((t) => t.mesh === hitMesh);
       if (idx !== -1) {
         const hitTarget = this.targets[idx];
-        const reaction = Math.min(performance.now() - hitTarget.spawnedAt, 3000);
+        const now = performance.now();
+        const reaction = Math.min(now - hitTarget.spawnedAt, 3000);
         this.reactionTimes.push(reaction);
+        if (hitTarget.enteredNearAt !== undefined) {
+          this.timeToTargetList.push(Math.max(0, hitTarget.enteredNearAt - hitTarget.spawnedAt));
+          this.microCorrectionList.push(Math.max(0, now - hitTarget.enteredNearAt));
+        } else {
+          this.timeToTargetList.push(reaction);
+          this.microCorrectionList.push(0);
+        }
+
         this.hits += 1;
         this.streak += 1;
         if (this.streak > this.bestStreak) this.bestStreak = this.streak;
@@ -491,9 +796,11 @@ export class AimArenaEngine {
         const modeMultiplier =
           this.config.mode === 'reflex'
             ? 1.35
-            : this.config.mode === 'micro'
+            : this.config.mode === 'sixshot' || this.config.mode === 'micro'
               ? 1.25
-              : 1.0;
+              : this.config.mode === 'peekhold' && hitTarget.isHead
+                ? 2.0
+                : 1.0;
         const sizeMultiplier =
           this.config.targetSize === 'small'
             ? 1.2
@@ -506,21 +813,23 @@ export class AimArenaEngine {
         this.spawnBurst(hitTarget.mesh.position);
         soundEngine.playHit();
 
-        const lastGridIdx = hitTarget.gridIndex;
         const exclude = new Set(this.targets.map((t) => t.gridIndex));
-        this.scene.remove(hitTarget.mesh);
-        this.targets.splice(idx, 1);
-
-        if (this.config.mode === 'reflex') {
-          this.reflexCooldown = 0.24;
-          void lastGridIdx;
+        if (this.config.mode === 'peekhold') {
+          this.spawnPeekTarget();
         } else {
-          this.spawnGridTarget(exclude);
+          this.scene.remove(hitTarget.mesh);
+          this.targets.splice(idx, 1);
+          if (this.config.mode === 'reflex') {
+            this.reflexCooldown = 0.24;
+          } else {
+            this.spawnGridTarget(exclude);
+          }
         }
       }
     } else {
       this.streak = 0;
       this.score = Math.max(0, this.score - 120);
+      this.recordMissTelemetry();
       soundEngine.playMiss();
     }
 
@@ -549,6 +858,8 @@ export class AimArenaEngine {
     document.addEventListener('mousemove', this.handlePointerMove);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
     document.addEventListener('fullscreenchange', this.handleResize);
+    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
     this.renderer.domElement.addEventListener('mousedown', this.handleMouseDown);
     window.addEventListener('resize', this.handleResize);
 
@@ -580,7 +891,11 @@ export class AimArenaEngine {
       streak: this.streak,
       bestStreak: this.bestStreak,
       isLocked: this.isLocked,
-      hitFlashId: this.hitFlashId
+      hitFlashId: this.hitFlashId,
+      rawInputActive: this.rawInputActive,
+      moveInaccuracy:
+        this.config.mode === 'counterstrafe' ? Math.min(1, Math.abs(this.playerVelX) / 4.5) : 0,
+      telemetry: this.state === 'finished' ? this.buildTelemetry() : undefined
     });
   }
 
@@ -649,8 +964,118 @@ export class AimArenaEngine {
           } else {
             this.streak = 0;
             this.trackingTarget.material = this.targetMaterial;
+            this.recordMissTelemetry();
           }
         }
+      }
+
+      if (this.config.mode === 'strafetrack' && this.trackingTarget) {
+        this.strafeSwitchTimer -= dt;
+        if (this.strafeSwitchTimer <= 0) {
+          this.strafeSwitchTimer = 0.35 + Math.random() * 0.75;
+          this.strafeVelX = -this.strafeVelX * (0.85 + Math.random() * 0.35);
+          this.strafeVelX = THREE.MathUtils.clamp(this.strafeVelX, -6.5, 6.5);
+        }
+        this.strafePos.x += this.strafeVelX * dt;
+        if (this.strafePos.x > 5.2 || this.strafePos.x < -5.2) {
+          this.strafePos.x = THREE.MathUtils.clamp(this.strafePos.x, -5.2, 5.2);
+          this.strafeVelX = -this.strafeVelX;
+        }
+        this.strafePos.y = 2.7 + Math.sin(now * 0.004) * 0.45;
+        this.trackingTarget.position.copy(this.strafePos);
+
+        this.trackingSampleAccum += dt;
+        if (this.trackingSampleAccum >= 0.08) {
+          this.trackingSampleAccum = 0;
+          this.shots += 1;
+          this.raycaster.setFromCamera(this.centerNdc, this.camera);
+          const hit = this.raycaster.intersectObject(this.trackingTarget, false).length > 0;
+          if (hit) {
+            this.hits += 1;
+            this.streak += 1;
+            if (this.streak > this.bestStreak) this.bestStreak = this.streak;
+            this.score += 260;
+            this.hitFlashId += 1;
+            this.trackingTarget.material = this.trackingActiveMaterial;
+            soundEngine.playTrackTick();
+          } else {
+            this.streak = 0;
+            this.trackingTarget.material = this.targetMaterial;
+            this.recordMissTelemetry();
+          }
+        }
+      }
+
+      if (this.config.mode === 'switching') {
+        for (const t of this.targets) {
+          if (t.vel) {
+            t.mesh.position.addScaledVector(t.vel, dt);
+            if (t.mesh.position.x > 6 || t.mesh.position.x < -6) t.vel.x = -t.vel.x;
+            if (t.mesh.position.y > 5.2 || t.mesh.position.y < 1.6) t.vel.y = -t.vel.y;
+          }
+        }
+        this.trackingSampleAccum += dt;
+        if (this.trackingSampleAccum >= 0.09) {
+          this.trackingSampleAccum = 0;
+          this.shots += 1;
+          this.raycaster.setFromCamera(this.centerNdc, this.camera);
+          const hits = this.raycaster.intersectObjects(
+            this.targets.map((t) => t.mesh),
+            false
+          );
+          if (hits.length > 0) {
+            const idx = this.targets.findIndex((t) => t.mesh === hits[0].object);
+            if (idx !== -1) {
+              const tgt = this.targets[idx];
+              this.hits += 1;
+              this.streak += 1;
+              if (this.streak > this.bestStreak) this.bestStreak = this.streak;
+              this.score += 280;
+              this.hitFlashId += 1;
+              tgt.hp = (tgt.hp ?? 3) - 1;
+              tgt.mesh.material = tgt.hp === 1 ? this.trackingActiveMaterial : this.damagedMaterial;
+              soundEngine.playTrackTick();
+              if (tgt.hp <= 0) {
+                this.spawnBurst(tgt.mesh.position);
+                soundEngine.playHit();
+                this.score += 450;
+                this.scene.remove(tgt.mesh);
+                this.targets.splice(idx, 1);
+                this.spawnSwitchingTarget(tgt.gridIndex);
+              }
+            }
+          } else {
+            this.streak = 0;
+          }
+        }
+      }
+
+      if (this.config.mode === 'peekhold') {
+        if (this.peekPhase === 'out') {
+          this.peekProgress = Math.min(1, this.peekProgress + dt * 4.5);
+          if (this.peekProgress >= 1) this.peekPhase = 'hold';
+        } else if (this.peekPhase === 'hold') {
+          this.peekTimer -= dt;
+          if (this.peekTimer <= 0) this.peekPhase = 'in';
+        } else if (this.peekPhase === 'in') {
+          this.peekProgress = Math.max(0, this.peekProgress - dt * 4.5);
+          if (this.peekProgress <= 0) this.spawnPeekTarget();
+        }
+        const x = this.peekSide * (2.6 - this.peekProgress * 1.45);
+        for (const t of this.targets) {
+          t.mesh.position.x = x;
+        }
+      }
+
+      if (this.config.mode === 'counterstrafe') {
+        const dir = (this.keyRightDown ? 1 : 0) - (this.keyLeftDown ? 1 : 0);
+        if (dir !== 0) {
+          this.playerVelX = THREE.MathUtils.lerp(this.playerVelX, dir * 5.2, Math.min(1, dt * 12));
+        } else {
+          this.playerVelX = THREE.MathUtils.lerp(this.playerVelX, 0, Math.min(1, dt * 16));
+        }
+        this.playerX = THREE.MathUtils.clamp(this.playerX + this.playerVelX * dt, -4.5, 4.5);
+        this.camera.position.x = this.playerX;
       }
 
       if (this.timeLeft <= 0) {
@@ -675,6 +1100,8 @@ export class AimArenaEngine {
     document.removeEventListener('mousemove', this.handlePointerMove);
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
     document.removeEventListener('fullscreenchange', this.handleResize);
+    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
     this.renderer.domElement.removeEventListener('mousedown', this.handleMouseDown);
     window.removeEventListener('resize', this.handleResize);
     this.resizeObserver?.disconnect();
@@ -686,14 +1113,20 @@ export class AimArenaEngine {
 
     this.targetGeometryGrid.dispose();
     this.targetGeometryMicro.dispose();
+    this.targetGeometrySixshot.dispose();
     this.targetGeometryReflex.dispose();
     this.targetGeometryTrack.dispose();
+    this.targetGeometryHead.dispose();
+    this.targetGeometryBody.dispose();
+    this.coverPillarGeometry.dispose();
     this.particleGeometry.dispose();
     this.wallMaterial.dispose();
     this.bottomStripMat.dispose();
     this.topStripMat.dispose();
     this.targetMaterial.dispose();
     this.trackingActiveMaterial.dispose();
+    this.coverMaterial.dispose();
+    this.damagedMaterial.dispose();
     this.particleMaterial.dispose();
     this.renderer.dispose();
 

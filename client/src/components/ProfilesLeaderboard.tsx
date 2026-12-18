@@ -95,7 +95,19 @@ export function ProfilesLeaderboard({
             </h2>
           </div>
           <div className="chip-row">
-            {(['gridshot', 'tracking', 'micro', 'reflex'] as TrainingMode[]).map((m) => (
+            {(
+              [
+                'gridshot',
+                'sixshot',
+                'micro',
+                'reflex',
+                'tracking',
+                'strafetrack',
+                'switching',
+                'peekhold',
+                'counterstrafe'
+              ] as TrainingMode[]
+            ).map((m) => (
               <button
                 key={m}
                 type="button"

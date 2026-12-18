@@ -6,6 +6,7 @@ export interface Translations {
   };
   nav: {
     ariaLabel: string;
+    hub: string;
     converter: string;
     arena: string;
     viplab: string;
@@ -90,7 +91,18 @@ export interface Translations {
   arena: {
     sectionAria: string;
     modesAria: string;
-    modes: Record<'gridshot' | 'tracking' | 'micro' | 'reflex', { label: string; desc: string }>;
+    modes: Record<
+      | 'gridshot'
+      | 'tracking'
+      | 'micro'
+      | 'reflex'
+      | 'sixshot'
+      | 'switching'
+      | 'strafetrack'
+      | 'peekhold'
+      | 'counterstrafe',
+      { label: string; desc: string }
+    >;
     weapons: Record<'silenced' | 'rifle' | 'heavy', { label: string; sub: string }>;
     targetSizes: Record<'small' | 'normal' | 'large', string>;
     themes: Record<'cyber' | 'tactical' | 'crimson', string>;
@@ -240,7 +252,18 @@ export interface Translations {
     colScore: string;
     colAccuracy: string;
     colSetup: string;
-    modeLabels: Record<'gridshot' | 'tracking' | 'micro' | 'reflex', string>;
+    modeLabels: Record<
+      | 'gridshot'
+      | 'tracking'
+      | 'micro'
+      | 'reflex'
+      | 'sixshot'
+      | 'switching'
+      | 'strafetrack'
+      | 'peekhold'
+      | 'counterstrafe',
+      string
+    >;
   };
 }
 
@@ -251,10 +274,11 @@ export const translations: Record<Language, Translations> = {
     },
     nav: {
       ariaLabel: 'Navegação principal',
+      hub: 'Hub',
       converter: 'Conversor',
       arena: 'Arena 3D',
-      viplab: 'Lab VIP',
-      profiles: 'Perfis & Ranking',
+      viplab: 'Hardware Lab',
+      profiles: 'Analytics & Ranks',
       ambientOn: 'Ambiente: ON',
       ambientOff: 'Ambiente: OFF',
       ambientEnableTitle: 'Ativar som ambiente de fundo',
@@ -365,9 +389,14 @@ export const translations: Record<Language, Translations> = {
       modesAria: 'Modos de treino 3D',
       modes: {
         gridshot: { label: 'Gridshot', desc: 'Flicking rápido 3 alvos' },
-        tracking: { label: 'Tracking', desc: 'Rastreamento contínuo' },
+        sixshot: { label: 'Sixshot', desc: '6 alvos micro precisão' },
         micro: { label: 'Micro-Adjust', desc: 'Precisão longa distância' },
-        reflex: { label: 'Reflex VIP', desc: 'One-tap antes de sumir' }
+        reflex: { label: 'Reflex Pro', desc: 'One-tap antes de sumir' },
+        tracking: { label: 'Tracking', desc: 'Rastreamento contínuo' },
+        strafetrack: { label: 'Strafe Track', desc: 'ADAD reativo realista' },
+        switching: { label: 'Switching', desc: 'Troca de alvo com HP' },
+        peekhold: { label: 'Peek Hold', desc: 'Segurar ângulo & Headshot' },
+        counterstrafe: { label: 'Counter-Strafe', desc: 'A/D + parar para atirar' }
       },
       weapons: {
         silenced: { label: 'Phantom / USP-S', sub: 'Silenciada tática' },
@@ -530,9 +559,14 @@ export const translations: Record<Language, Translations> = {
       colSetup: 'Setup',
       modeLabels: {
         gridshot: 'Gridshot',
-        tracking: 'Tracking',
+        sixshot: 'Sixshot',
         micro: 'Micro',
-        reflex: 'Reflex VIP'
+        reflex: 'Reflex',
+        tracking: 'Tracking',
+        strafetrack: 'Strafe Track',
+        switching: 'Switching',
+        peekhold: 'Peek Hold',
+        counterstrafe: 'Counter-Strafe'
       }
     }
   },
@@ -542,10 +576,11 @@ export const translations: Record<Language, Translations> = {
     },
     nav: {
       ariaLabel: 'Main navigation',
+      hub: 'Hub',
       converter: 'Converter',
       arena: '3D Arena',
-      viplab: 'VIP Lab',
-      profiles: 'Profiles & Ranking',
+      viplab: 'Hardware Lab',
+      profiles: 'Analytics & Ranks',
       ambientOn: 'Ambient: ON',
       ambientOff: 'Ambient: OFF',
       ambientEnableTitle: 'Enable background ambient audio',
@@ -656,9 +691,14 @@ export const translations: Record<Language, Translations> = {
       modesAria: '3D training modes',
       modes: {
         gridshot: { label: 'Gridshot', desc: 'Fast 3-target flicking' },
-        tracking: { label: 'Tracking', desc: 'Continuous tracking' },
+        sixshot: { label: 'Sixshot', desc: '6 micro precision targets' },
         micro: { label: 'Micro-Adjust', desc: 'Long-range precision' },
-        reflex: { label: 'Reflex VIP', desc: 'One-tap before vanish' }
+        reflex: { label: 'Reflex Pro', desc: 'One-tap before vanish' },
+        tracking: { label: 'Tracking', desc: 'Continuous tracking' },
+        strafetrack: { label: 'Strafe Track', desc: 'Reactive ADAD strafing' },
+        switching: { label: 'Switching', desc: 'Multi-target HP switch' },
+        peekhold: { label: 'Peek Hold', desc: 'Angle hold & headshot' },
+        counterstrafe: { label: 'Counter-Strafe', desc: 'A/D stop-and-shoot' }
       },
       weapons: {
         silenced: { label: 'Phantom / USP-S', sub: 'Tactical silenced' },
@@ -821,9 +861,14 @@ export const translations: Record<Language, Translations> = {
       colSetup: 'Setup',
       modeLabels: {
         gridshot: 'Gridshot',
-        tracking: 'Tracking',
+        sixshot: 'Sixshot',
         micro: 'Micro',
-        reflex: 'Reflex VIP'
+        reflex: 'Reflex',
+        tracking: 'Tracking',
+        strafetrack: 'Strafe Track',
+        switching: 'Switching',
+        peekhold: 'Peek Hold',
+        counterstrafe: 'Counter-Strafe'
       }
     }
   }

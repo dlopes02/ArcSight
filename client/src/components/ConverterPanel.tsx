@@ -12,6 +12,13 @@ import {
   Crown
 } from 'lucide-react';
 import { PRO_PLAYER_PRESETS } from '../domain/proPresets';
+import {
+  SCOPE_PRESETS,
+  computeAdsMultiplier,
+  getAspectRatioNote,
+  type AspectRatioMode,
+  type MdvMethod
+} from '../domain/adsConverter';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { ConvertResult, GameDefinition, ProPlayerPreset } from '../types';
 
@@ -35,6 +42,7 @@ interface ConverterPanelProps {
   onSwapGames: () => void;
   onApplyProPreset: (preset: ProPlayerPreset) => void;
   onLaunchArena: () => void;
+  onStartAutoSens?: () => void;
   onSaveProfile: (name: string) => Promise<void>;
 }
 
@@ -69,14 +77,21 @@ export function ConverterPanel({
   onSwapGames,
   onApplyProPreset,
   onLaunchArena,
+  onStartAutoSens,
   onSaveProfile
 }: ConverterPanelProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const pt = language === 'pt';
   const [copied, setCopied] = useState(false);
   const [activeProId, setActiveProId] = useState<string | null>(null);
   const [profileName, setProfileName] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  // ADS / Scope & Aspect Ratio state
+  const [aspectMode, setAspectMode] = useState<AspectRatioMode>('16:9');
+  const [mdvMethod, setMdvMethod] = useState<MdvMethod>('mdv0');
+  const [selectedScopeId, setSelectedScopeId] = useState<string>(SCOPE_PRESETS[0].id);
 
   // VIP PSA Sensitivity Finder state
   const [psaOpen, setPsaOpen] = useState(false);
@@ -455,10 +470,18 @@ export function ConverterPanel({
             <h3>{t.converter.psaTitle}</h3>
           </div>
           {!psaOpen ? (
-            <button type="button" className="btn-secondary" onClick={startPsaFromCurrent}>
-              <Sparkles size={16} />
-              {t.converter.psaStart}
-            </button>
+            <div className="psa-header-actions">
+              {onStartAutoSens && (
+                <button type="button" className="btn-primary" onClick={onStartAutoSens}>
+                  <Crosshair size={16} />
+                  {pt ? 'Auto-Sens na Arena (60s)' : 'Auto-Sens in Arena (60s)'}
+                </button>
+              )}
+              <button type="button" className="btn-secondary" onClick={startPsaFromCurrent}>
+                <Sparkles size={16} />
+                {t.converter.psaStart}
+              </button>
+            </div>
           ) : (
             <button
               type="button"
@@ -553,6 +576,97 @@ export function ConverterPanel({
             )}
           </div>
         )}
+      </section>
+
+      {/* ADS / Scope & 4:3 Stretched Card */}
+      <section className="card ads-card">
+        <div className="card-header">
+          <div className="card-title-group">
+            <Crosshair size={18} className="accent-cyan" />
+            <h3>{pt ? 'Conversor ADS / Scope & Proporção 4:3 Stretched' : 'ADS / Scope & 4:3 Stretched Calculator'}</h3>
+          </div>
+          <span className="pill-soft">MDV 0% / 133%</span>
+        </div>
+
+        <div className="ads-grid">
+          <div className="field">
+            <label htmlFor="scope-select">{pt ? 'Mira / Zoom Preset' : 'Scope / Zoom Preset'}</label>
+            <select
+              id="scope-select"
+              value={selectedScopeId}
+              onChange={(e) => setSelectedScopeId(e.target.value)}
+            >
+              {SCOPE_PRESETS.map((sc) => (
+                <option key={sc.id} value={sc.id}>
+                  {sc.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label>{pt ? 'Método Monitor Distance' : 'Monitor Distance Method'}</label>
+            <div className="segmented-control">
+              <button
+                type="button"
+                className={`seg-btn ${mdvMethod === 'mdv0' ? 'seg-btn-active' : ''}`}
+                onClick={() => setMdvMethod('mdv0')}
+              >
+                MDV 0% (Focal)
+              </button>
+              <button
+                type="button"
+                className={`seg-btn ${mdvMethod === 'mdv133' ? 'seg-btn-active' : ''}`}
+                onClick={() => setMdvMethod('mdv133')}
+              >
+                MDV 133% (CS2)
+              </button>
+            </div>
+          </div>
+
+          <div className="field">
+            <label>{pt ? 'Proporção de Ecrã' : 'Aspect Ratio'}</label>
+            <div className="segmented-control">
+              {(['16:9', '16:10', '4:3-stretched'] as AspectRatioMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`seg-btn ${aspectMode === mode ? 'seg-btn-active' : ''}`}
+                  onClick={() => setAspectMode(mode)}
+                >
+                  {mode === '4:3-stretched' ? '4:3 Stretched' : mode}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {(() => {
+          const scope = SCOPE_PRESETS.find((s) => s.id === selectedScopeId) ?? SCOPE_PRESETS[0];
+          const mult = computeAdsMultiplier(scope.hipFov, scope.adsFov, mdvMethod);
+          const adsCm = conversion ? conversion.cmPer360 / mult : 0;
+          const aspectNote = getAspectRatioNote(aspectMode);
+          return (
+            <div className="metrics-grid">
+              <div className="metric-box">
+                <span>{pt ? 'Multiplicador ADS/Zoom' : 'ADS/Zoom Multiplier'}</span>
+                <strong className="accent-cyan">{mult.toFixed(3)}x</strong>
+              </div>
+              <div className="metric-box">
+                <span>{pt ? 'cm/360° em Scope' : 'Scoped cm/360°'}</span>
+                <strong>{conversion ? `${adsCm.toFixed(1)} cm` : '—'}</strong>
+              </div>
+              <div className="metric-box">
+                <span>{pt ? 'Velocidade Visual (Aspect)' : 'Visual Speed (Aspect)'}</span>
+                <strong>{Math.round(aspectNote.horizontalSpeedFactor * 100)}%</strong>
+              </div>
+              <div className="metric-box">
+                <span>{pt ? 'CS2 m_yaw Equivalente' : 'Equivalent CS2 m_yaw'}</span>
+                <strong>{aspectNote.recommendedMyaw}</strong>
+              </div>
+            </div>
+          );
+        })()}
       </section>
     </div>
   );

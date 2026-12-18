@@ -3,6 +3,7 @@ import type {
   ConvertResult,
   CrosshairConfig,
   GameDefinition,
+  SessionTelemetry,
   SetupProfile,
   TrainingMode
 } from '../types';
@@ -11,6 +12,7 @@ import {
   convertSensitivityLocal,
   createLocalProfile,
   deleteLocalProfile,
+  getAllLocalSessions,
   getLocalLeaderboard,
   getLocalProfiles,
   saveLocalAimSession
@@ -131,6 +133,17 @@ export async function fetchLeaderboard(mode: TrainingMode): Promise<AimSession[]
   }
 }
 
+export async function fetchAllSessions(): Promise<AimSession[]> {
+  if (useStandaloneFallback) return getAllLocalSessions();
+  try {
+    const data = await request<{ sessions: AimSession[] }>('/api/sessions');
+    return data.sessions;
+  } catch {
+    useStandaloneFallback = true;
+    return getAllLocalSessions();
+  }
+}
+
 export async function saveAimSession(payload: {
   playerName: string;
   mode: TrainingMode;
@@ -144,6 +157,7 @@ export async function saveAimSession(payload: {
   hits: number;
   shots: number;
   durationSec: number;
+  telemetry?: SessionTelemetry;
 }): Promise<AimSession> {
   if (useStandaloneFallback) return saveLocalAimSession(payload);
   try {

@@ -17,6 +17,13 @@ import {
 import { AimArenaEngine } from '../engine/AimArenaEngine';
 import { soundEngine, type WeaponProfile } from '../engine/sound';
 import { CROSSHAIR_PRESETS } from '../domain/proPresets';
+import type { WarmupPlaylist } from '../domain/playlists';
+import {
+  exportCs2CrosshairCommand,
+  exportValorantCrosshairCode,
+  parseCs2CrosshairCommand,
+  parseValorantCrosshairCode
+} from '../domain/crosshairCodes';
 import { useLanguage } from '../i18n/LanguageContext';
 import { loadArenaSettings, saveArenaSettings } from '../utils/storage';
 import { CrosshairOverlay } from './CrosshairOverlay';
@@ -26,6 +33,7 @@ import type {
   ConvertResult,
   CrosshairConfig,
   GameDefinition,
+  SessionTelemetry,
   TargetSizePreset,
   TrainingMode
 } from '../types';
@@ -35,6 +43,12 @@ interface Arena3DProps {
   conversion: ConvertResult | null;
   fov: number;
   crosshair: CrosshairConfig;
+  initialMode?: TrainingMode;
+  activePlaylist?: WarmupPlaylist | null;
+  playlistStepIdx?: number;
+  onAdvancePlaylist?: () => void;
+  onClearPlaylist?: () => void;
+  onApplyAutoSens?: (cmDeltaPct: number) => void;
   onChangeCrosshair: (next: CrosshairConfig) => void;
   onSessionSaved: () => void;
   onSaveSession: (payload: {
@@ -50,10 +64,21 @@ interface Arena3DProps {
     hits: number;
     shots: number;
     durationSec: number;
+    telemetry?: SessionTelemetry;
   }) => Promise<void>;
 }
 
-const MODE_IDS: TrainingMode[] = ['gridshot', 'tracking', 'micro', 'reflex'];
+const MODE_IDS: TrainingMode[] = [
+  'gridshot',
+  'sixshot',
+  'micro',
+  'reflex',
+  'tracking',
+  'strafetrack',
+  'switching',
+  'peekhold',
+  'counterstrafe'
+];
 
 const WEAPON_IDS: WeaponProfile[] = ['silenced', 'rifle', 'heavy'];
 
@@ -87,21 +112,46 @@ export function Arena3D({
   conversion,
   fov,
   crosshair,
+  initialMode,
+  activePlaylist,
+  playlistStepIdx = 0,
+  onAdvancePlaylist,
+  onClearPlaylist,
+  onApplyAutoSens,
   onChangeCrosshair,
   onSessionSaved,
   onSaveSession
 }: Arena3DProps) {
   const { language, t } = useLanguage();
+  const pt = language === 'pt';
   const numberLocale = language === 'en' ? 'en-US' : 'pt-PT';
+  const [codeInput, setCodeInput] = useState('');
+  const [codeFeedback, setCodeFeedback] = useState<string | null>(null);
+  const [autoSensApplied, setAutoSensApplied] = useState(false);
   const viewportShellRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<AimArenaEngine | null>(null);
 
   const [initialArena] = useState(() => loadArenaSettings());
-  const [mode, setMode] = useState<TrainingMode>(initialArena.mode);
+  const [mode, setMode] = useState<TrainingMode>(
+    activePlaylist?.steps[playlistStepIdx]?.mode ?? initialMode ?? initialArena.mode
+  );
   const [soundOn, setSoundOn] = useState(initialArena.sfxOn);
   const [weapon, setWeapon] = useState<WeaponProfile>(initialArena.weapon);
-  const [durationSec, setDurationSec] = useState<number>(initialArena.durationSec);
+  const [durationSec, setDurationSec] = useState<number>(
+    activePlaylist?.steps[playlistStepIdx]?.durationSec ?? initialArena.durationSec
+  );
+
+  useEffect(() => {
+    if (activePlaylist && activePlaylist.steps[playlistStepIdx]) {
+      setMode(activePlaylist.steps[playlistStepIdx].mode);
+      setDurationSec(activePlaylist.steps[playlistStepIdx].durationSec);
+      setScoreSaved(false);
+      setAutoSensApplied(false);
+    } else if (initialMode) {
+      setMode(initialMode);
+    }
+  }, [activePlaylist, playlistStepIdx, initialMode]);
   const [targetSize, setTargetSize] = useState<TargetSizePreset>(initialArena.targetSize);
   const [theme, setTheme] = useState<ArenaTheme>(initialArena.theme);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -310,7 +360,8 @@ export function Arena3D({
         avgReactionMs: hud.avgReactionMs,
         hits: hud.hits,
         shots: hud.shots,
-        durationSec
+        durationSec,
+        telemetry: hud.telemetry
       });
       setScoreSaved(true);
       onSessionSaved();
@@ -324,7 +375,23 @@ export function Arena3D({
   return (
     <section className="arena-layout" aria-label={t.arena.sectionAria}>
       <div className="arena-main">
-        {/* Top bar: modes + actions */}
+        {/* Top bar: playlist banner + modes + actions */}
+        {activePlaylist && (
+          <div className="playlist-banner">
+            <div>
+              <span className="playlist-badge">{activePlaylist.badge}</span>
+              <strong>{pt ? activePlaylist.titlePt : activePlaylist.titleEn}</strong>
+              <span className="muted-inline">
+                {pt ? `Fase ${playlistStepIdx + 1} de ${activePlaylist.steps.length}` : `Stage ${playlistStepIdx + 1} of ${activePlaylist.steps.length}`}
+              </span>
+            </div>
+            {onClearPlaylist && (
+              <button type="button" className="btn-ghost btn-sm" onClick={onClearPlaylist}>
+                {pt ? 'Sair da Playlist' : 'Exit Playlist'}
+              </button>
+            )}
+          </div>
+        )}
         <div className="arena-toolbar">
           <div className="mode-tabs" role="tablist" aria-label={t.arena.modesAria}>
             {MODE_IDS.map((mId) => (
@@ -461,6 +528,20 @@ export function Arena3D({
               <span>{t.arena.hudReaction}</span>
               <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : '—'}</strong>
             </div>
+            {hud.rawInputActive && (
+              <div className="hud-pill hud-raw">
+                <span>INPUT</span>
+                <strong>RAW</strong>
+              </div>
+            )}
+            {mode === 'counterstrafe' && (
+              <div className="hud-pill">
+                <span>{pt ? 'MOVIMENTO' : 'MOVE'}</span>
+                <strong style={{ color: (hud.moveInaccuracy ?? 0) > 0.28 ? '#ff4655' : '#00f5d4' }}>
+                  {(hud.moveInaccuracy ?? 0) > 0.28 ? (pt ? 'IMPRECISO' : 'MOVING') : (pt ? 'PARADO' : 'STILL')}
+                </strong>
+              </div>
+            )}
             {hud.streak >= 3 && (
               <div className="hud-pill hud-streak">
                 <span>{t.arena.hudStreak}</span>
@@ -549,6 +630,49 @@ export function Arena3D({
                     <strong>{kps}/s</strong>
                   </div>
                 </div>
+
+                {hud.telemetry && (
+                  <div className="summary-telemetry-box">
+                    <div className="summary-tel-row">
+                      <span>Overshoot: <strong>{hud.telemetry.overshoots}</strong></span>
+                      <span>Undershoot: <strong>{hud.telemetry.undershoots}</strong></span>
+                      <span>TTT: <strong>{hud.telemetry.avgTimeToTargetMs}ms</strong></span>
+                      <span>Micro: <strong>{hud.telemetry.avgMicroCorrectionMs}ms</strong></span>
+                    </div>
+                    {hud.telemetry.suggestedCmDeltaPct !== 0 && onApplyAutoSens && (
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm"
+                        disabled={autoSensApplied}
+                        onClick={() => {
+                          onApplyAutoSens(hud.telemetry!.suggestedCmDeltaPct);
+                          setAutoSensApplied(true);
+                        }}
+                      >
+                        {autoSensApplied
+                          ? pt ? 'Auto-Sens Aplicada!' : 'Auto-Sens Applied!'
+                          : pt
+                            ? `Auto-Sens: Ajustar ${hud.telemetry.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'}`
+                            : `Auto-Sens: Adjust ${hud.telemetry.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'}`}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {activePlaylist && playlistStepIdx + 1 < activePlaylist.steps.length && onAdvancePlaylist && (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      onAdvancePlaylist();
+                    }}
+                  >
+                    <Play size={16} />
+                    {pt
+                      ? `Próximo Drill (${playlistStepIdx + 2}/${activePlaylist.steps.length})`
+                      : `Next Drill (${playlistStepIdx + 2}/${activePlaylist.steps.length})`}
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -732,6 +856,62 @@ export function Arena3D({
             />
             <span>{t.arena.tStyleLabel}</span>
           </label>
+        </div>
+
+        <hr className="panel-divider" />
+
+        <div className="crosshair-codes-box">
+          <span className="eyebrow">{pt ? 'Importar / Exportar Código (VAL / CS2)' : 'Import / Export Code (VAL / CS2)'}</span>
+          <div className="code-input-row">
+            <input
+              type="text"
+              value={codeInput}
+              onChange={(e) => setCodeInput(e.target.value)}
+              placeholder={pt ? 'Cola código Valorant ou cl_crosshair...' : 'Paste Valorant code or cl_crosshair...'}
+              aria-label="Crosshair code"
+            />
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={() => {
+                const parsed = parseValorantCrosshairCode(codeInput) ?? parseCs2CrosshairCommand(codeInput);
+                if (parsed) {
+                  onChangeCrosshair({ ...crosshair, ...parsed });
+                  setCodeFeedback(pt ? 'Mira importada!' : 'Crosshair imported!');
+                } else {
+                  setCodeFeedback(pt ? 'Código inválido.' : 'Invalid code.');
+                }
+                window.setTimeout(() => setCodeFeedback(null), 2200);
+              }}
+            >
+              {pt ? 'Importar' : 'Import'}
+            </button>
+          </div>
+          <div className="code-export-row">
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => {
+                void navigator.clipboard?.writeText(exportValorantCrosshairCode(crosshair));
+                setCodeFeedback(pt ? 'Código VAL copiado!' : 'VAL code copied!');
+                window.setTimeout(() => setCodeFeedback(null), 2000);
+              }}
+            >
+              {pt ? 'Copiar VAL' : 'Copy VAL'}
+            </button>
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => {
+                void navigator.clipboard?.writeText(exportCs2CrosshairCommand(crosshair));
+                setCodeFeedback(pt ? 'Comandos CS2 copiados!' : 'CS2 cmds copied!');
+                window.setTimeout(() => setCodeFeedback(null), 2000);
+              }}
+            >
+              {pt ? 'Copiar CS2' : 'Copy CS2'}
+            </button>
+          </div>
+          {codeFeedback && <span className="save-feedback">{codeFeedback}</span>}
         </div>
       </aside>
     </section>

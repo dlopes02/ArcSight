@@ -33,7 +33,37 @@ const createProfileSchema = z.object({
   crosshair: crosshairSchema.optional()
 });
 
-const modeSchema = z.enum(['gridshot', 'tracking', 'micro', 'reflex']);
+const modeSchema = z.enum([
+  'gridshot',
+  'tracking',
+  'micro',
+  'reflex',
+  'sixshot',
+  'switching',
+  'strafetrack',
+  'peekhold',
+  'counterstrafe'
+]);
+
+const telemetrySchema = z
+  .object({
+    overshoots: z.number().int().min(0).default(0),
+    undershoots: z.number().int().min(0).default(0),
+    avgTimeToTargetMs: z.number().min(0).default(0),
+    avgMicroCorrectionMs: z.number().min(0).default(0),
+    quadrantMisses: z
+      .object({
+        tl: z.number().int().min(0).default(0),
+        tr: z.number().int().min(0).default(0),
+        bl: z.number().int().min(0).default(0),
+        br: z.number().int().min(0).default(0)
+      })
+      .default({ tl: 0, tr: 0, bl: 0, br: 0 }),
+    sensAdvice: z.enum(['raise', 'lower', 'optimal']).default('optimal'),
+    suggestedCmDeltaPct: z.number().default(0),
+    counterStrafeAvgErrorMs: z.number().min(0).optional()
+  })
+  .optional();
 
 const createSessionSchema = z.object({
   playerName: z.string().trim().min(1).max(32).default('Guest'),
@@ -47,7 +77,8 @@ const createSessionSchema = z.object({
   avgReactionMs: z.number().min(0).max(10000),
   hits: z.number().int().min(0).max(10000),
   shots: z.number().int().min(0).max(100000),
-  durationSec: z.number().int().min(5).max(300).default(30)
+  durationSec: z.number().int().min(5).max(300).default(30),
+  telemetry: telemetrySchema
 });
 
 function formatProfile(row: SetupProfileRow) {
@@ -74,6 +105,15 @@ function formatProfile(row: SetupProfileRow) {
 }
 
 function formatSession(row: AimSessionRow) {
+  let telemetry: Record<string, unknown> | undefined;
+  if (row.telemetry_json && row.telemetry_json !== '{}') {
+    try {
+      const parsed = JSON.parse(row.telemetry_json) as Record<string, unknown>;
+      if (parsed && Object.keys(parsed).length > 0) telemetry = parsed;
+    } catch {
+      // ignore invalid json
+    }
+  }
   return {
     id: row.id,
     playerName: row.player_name,
@@ -88,6 +128,7 @@ function formatSession(row: AimSessionRow) {
     hits: row.hits,
     shots: row.shots,
     durationSec: row.duration_sec,
+    ...(telemetry ? { telemetry } : {}),
     createdAt: row.created_at
   };
 }
@@ -245,8 +286,8 @@ export function createApiRouter(db: DatabaseSync): Router {
       .prepare(
         `INSERT INTO aim_sessions (
           player_name, mode, game_id, dpi, sensitivity, cm_per_360,
-          score, accuracy, avg_reaction_ms, hits, shots, duration_sec
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          score, accuracy, avg_reaction_ms, hits, shots, duration_sec, telemetry_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         d.playerName,
@@ -260,7 +301,8 @@ export function createApiRouter(db: DatabaseSync): Router {
         d.avgReactionMs,
         d.hits,
         d.shots,
-        d.durationSec
+        d.durationSec,
+        JSON.stringify(d.telemetry ?? {})
       );
 
     const created = db

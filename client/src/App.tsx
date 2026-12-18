@@ -6,6 +6,7 @@ import {
   Home,
   Music,
   SlidersHorizontal,
+  VolumeX,
   Zap
 } from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext';
@@ -54,6 +55,7 @@ export function App() {
   const [analyticsSubTab, setAnalyticsSubTab] = useState<'overview' | 'leaderboard'>('overview');
   const [allSessions, setAllSessions] = useState<AimSession[]>([]);
   const [ambientOn, setAmbientOn] = useState(initialSettings.ambientOn);
+  const [ambientVolume, setAmbientVolume] = useState(initialSettings.ambientVolume);
   const [games, setGames] = useState<GameDefinition[]>([]);
   const [loadingInit, setLoadingInit] = useState(true);
   const [initError, setInitError] = useState<string | null>(null);
@@ -82,9 +84,10 @@ export function App() {
       targetDpi,
       fov,
       crosshair,
-      ambientOn
+      ambientOn,
+      ambientVolume
     });
-  }, [sourceGameId, targetGameId, sourceSens, sourceDpi, targetDpi, fov, crosshair, ambientOn]);
+  }, [sourceGameId, targetGameId, sourceSens, sourceDpi, targetDpi, fov, crosshair, ambientOn, ambientVolume]);
 
   // Profiles & Leaderboard
   const [profiles, setProfiles] = useState<SetupProfile[]>([]);
@@ -236,8 +239,25 @@ export function App() {
 
   const handleToggleAmbient = () => {
     const next = !ambientOn;
+    if (next && ambientVolume <= 0) {
+      setAmbientVolume(0.6);
+      soundEngine.setAmbientVolume(0.6);
+    }
     setAmbientOn(next);
     soundEngine.setAmbientEnabled(next);
+  };
+
+  const handleAmbientVolumeChange = (nextVolume: number) => {
+    const clamped = Math.min(1, Math.max(0, nextVolume));
+    setAmbientVolume(clamped);
+    if (clamped === 0 && ambientOn) {
+      setAmbientOn(false);
+      soundEngine.setAmbientEnabled(false);
+    } else if (clamped > 0 && !ambientOn) {
+      setAmbientOn(true);
+      soundEngine.setAmbientEnabled(true);
+    }
+    soundEngine.setAmbientVolume(clamped);
   };
 
   const handleApplyAutoSens = (cmDeltaPct: number) => {
@@ -341,15 +361,29 @@ export function App() {
               <span>· {conversion.cmPer360} cm</span>
             </button>
           )}
-          <button
-            type="button"
-            className={`nav-pill ${ambientOn ? 'nav-pill-ambient' : ''}`}
-            onClick={handleToggleAmbient}
-            aria-pressed={ambientOn}
-            title={ambientOn ? t.nav.ambientDisableTitle : t.nav.ambientEnableTitle}
-          >
-            <Music size={15} />
-          </button>
+          <div className={`ambient-control ${ambientOn && ambientVolume > 0 ? 'ambient-control-on' : ''}`}>
+            <button
+              type="button"
+              className="ambient-toggle-btn"
+              onClick={handleToggleAmbient}
+              aria-pressed={ambientOn && ambientVolume > 0}
+              title={ambientOn ? t.nav.ambientDisableTitle : t.nav.ambientEnableTitle}
+            >
+              {ambientOn && ambientVolume > 0 ? <Music size={15} /> : <VolumeX size={15} />}
+            </button>
+            <input
+              type="range"
+              className="ambient-slider"
+              min={0}
+              max={100}
+              step={5}
+              value={ambientOn ? Math.round(ambientVolume * 100) : 0}
+              onChange={(e) => handleAmbientVolumeChange(Number(e.target.value) / 100)}
+              aria-label={t.nav.ambientVolumeLabel}
+              title={`${t.nav.ambientVolumeLabel}: ${ambientOn ? Math.round(ambientVolume * 100) : 0}%`}
+            />
+            <span className="ambient-pct">{ambientOn ? Math.round(ambientVolume * 100) : 0}%</span>
+          </div>
           <div className="lang-switcher" role="group" aria-label={t.nav.languageLabel}>
             <Globe size={15} className="lang-switcher-icon" aria-hidden="true" />
             <button

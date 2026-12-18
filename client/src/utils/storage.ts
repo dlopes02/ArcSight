@@ -18,6 +18,7 @@ export interface CachedAppSettings {
   fov: number;
   crosshair: CrosshairConfig;
   ambientOn: boolean;
+  ambientVolume: number;
 }
 
 export interface CachedArenaSettings {
@@ -51,7 +52,8 @@ export const DEFAULT_APP_SETTINGS: CachedAppSettings = {
     outline: true,
     tStyle: false
   },
-  ambientOn: true
+  ambientOn: true,
+  ambientVolume: 0.6
 };
 
 export const DEFAULT_ARENA_SETTINGS: CachedArenaSettings = {
@@ -134,7 +136,11 @@ export function loadAppSettings(): CachedAppSettings {
       ambientOn:
         typeof parsed.ambientOn === 'boolean'
           ? parsed.ambientOn
-          : DEFAULT_APP_SETTINGS.ambientOn
+          : DEFAULT_APP_SETTINGS.ambientOn,
+      ambientVolume:
+        typeof parsed.ambientVolume === 'number' && Number.isFinite(parsed.ambientVolume)
+          ? Math.min(1, Math.max(0, parsed.ambientVolume))
+          : DEFAULT_APP_SETTINGS.ambientVolume
     };
   } catch {
     return DEFAULT_APP_SETTINGS;

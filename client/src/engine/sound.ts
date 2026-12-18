@@ -17,6 +17,7 @@ class TacticalSoundEngine {
 
   public sfxEnabled = true;
   public ambientEnabled = true;
+  public ambientVolume = 0.6;
   public weaponProfile: WeaponProfile = 'silenced';
   public hitProfile: HitSoundProfile = 'normal';
 
@@ -33,6 +34,7 @@ class TacticalSoundEngine {
     const appPrefs = loadAppSettings();
     const arenaPrefs = loadArenaSettings();
     this.ambientEnabled = appPrefs.ambientOn;
+    this.ambientVolume = appPrefs.ambientVolume;
     this.sfxEnabled = arenaPrefs.sfxOn;
     this.weaponProfile = arenaPrefs.weapon;
     this.hitProfile = arenaPrefs.hitSound;
@@ -148,6 +150,36 @@ class TacticalSoundEngine {
     return buffer;
   }
 
+  private getTargetAmbientGain(): number {
+    if (!this.ambientEnabled || this.ambientVolume <= 0) return 0.0001;
+    return Math.max(0.0001, this.ambientVolume * 0.4);
+  }
+
+  public setAmbientVolume(volume: number): void {
+    const clamped = Math.min(1, Math.max(0, volume));
+    this.ambientVolume = clamped;
+    const ctx = this.getOrCreateContext();
+    if (!ctx) return;
+
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
+    if (this.ambientEnabled && clamped > 0) {
+      if (!this.ambientRunning) {
+        this.startAmbientLoop();
+      } else if (this.ambientGain) {
+        const now = ctx.currentTime;
+        this.ambientGain.gain.cancelScheduledValues(now);
+        this.ambientGain.gain.setTargetAtTime(this.getTargetAmbientGain(), now, 0.08);
+      }
+    } else if (this.ambientGain) {
+      const now = ctx.currentTime;
+      this.ambientGain.gain.cancelScheduledValues(now);
+      this.ambientGain.gain.setTargetAtTime(0.0001, now, 0.08);
+    }
+  }
+
   public setAmbientEnabled(next: boolean): void {
     this.ambientEnabled = next;
     const ctx = this.getOrCreateContext();
@@ -157,13 +189,13 @@ class TacticalSoundEngine {
       void ctx.resume();
     }
 
-    if (next) {
+    if (next && this.ambientVolume > 0) {
       if (!this.ambientRunning) {
         this.startAmbientLoop();
       } else if (this.ambientGain) {
         const now = ctx.currentTime;
         this.ambientGain.gain.cancelScheduledValues(now);
-        this.ambientGain.gain.setTargetAtTime(0.24, now, 0.3);
+        this.ambientGain.gain.setTargetAtTime(this.getTargetAmbientGain(), now, 0.3);
         this.scheduleNextTacticalPulse();
       }
     } else if (this.ambientGain) {
@@ -185,7 +217,7 @@ class TacticalSoundEngine {
 
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    masterGain.gain.setTargetAtTime(this.ambientEnabled ? 0.24 : 0.0001, ctx.currentTime, 0.45);
+    masterGain.gain.setTargetAtTime(this.getTargetAmbientGain(), ctx.currentTime, 0.45);
 
     const lfo = ctx.createOscillator();
     const lfoDepth = ctx.createGain();

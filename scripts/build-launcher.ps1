@@ -101,7 +101,7 @@ $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $csFile = Join-Path $root 'scripts\launcher\ArcSightLauncher.cs'
 $exeOut = Join-Path $root 'ArcSight.exe'
 
-& $csc /nologo /target:winexe /optimize+ /reference:System.Windows.Forms.dll "/win32icon:$icoPath" "/out:$exeOut" $csFile
+& $csc /nologo /target:winexe /optimize+ /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/win32icon:$icoPath" "/out:$exeOut" $csFile
 if ($LASTEXITCODE -ne 0) {
   throw "csc.exe failed with exit code $LASTEXITCODE"
 }

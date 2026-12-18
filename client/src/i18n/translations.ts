@@ -15,6 +15,7 @@ export interface Translations {
     ambientOff: string;
     ambientEnableTitle: string;
     ambientDisableTitle: string;
+    ambientVolumeLabel: string;
     languageLabel: string;
   };
   brand: {
@@ -286,6 +287,7 @@ export const translations: Record<Language, Translations> = {
       ambientOff: 'Ambiente: OFF',
       ambientEnableTitle: 'Ativar som ambiente de fundo',
       ambientDisableTitle: 'Desativar som ambiente de fundo',
+      ambientVolumeLabel: 'Volume da música ambiente',
       languageLabel: 'Idioma da aplicação'
     },
     brand: {
@@ -591,6 +593,7 @@ export const translations: Record<Language, Translations> = {
       ambientOff: 'Ambient: OFF',
       ambientEnableTitle: 'Enable background ambient audio',
       ambientDisableTitle: 'Disable background ambient audio',
+      ambientVolumeLabel: 'Ambient music volume',
       languageLabel: 'Application language'
     },
     brand: {

@@ -123,6 +123,65 @@ body {
   color: var(--text);
 }
 
+.ambient-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.03);
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.ambient-control-on {
+  border-color: rgba(0, 245, 212, 0.42);
+  background: rgba(0, 245, 212, 0.07);
+}
+
+.ambient-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.ambient-control-on .ambient-toggle-btn {
+  color: var(--cyan);
+}
+
+.ambient-toggle-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ambient-slider {
+  width: 68px;
+  height: 4px;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+.ambient-pct {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  min-width: 32px;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+.ambient-control-on .ambient-pct {
+  color: var(--cyan);
+}
+
 .lang-switcher {
   display: inline-flex;
   align-items: center;

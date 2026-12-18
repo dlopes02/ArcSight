@@ -537,8 +537,8 @@ export function App() {
               : 'ArcSight is an independent project and is not affiliated with State Space Labs (Aimlabs), Riot Games, or Valve.'}
           </span>
         </div>
-        <a href="https://github.com/dlopes02/arcsight" target="_blank" rel="noreferrer">
-          GitHub · dlopes02/arcsight
+        <a href="https://github.com/dlopes02/ArcSight" target="_blank" rel="noreferrer">
+          GitHub · dlopes02/ArcSight
         </a>
       </footer>
     </div>

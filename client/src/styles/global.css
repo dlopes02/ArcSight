@@ -2036,3 +2036,13 @@ a:focus-visible {
 .brand-btn:hover {
   opacity: 0.9;
 }
+
+.color-picker-inline {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}

@@ -28,6 +28,10 @@ export interface CachedArenaSettings {
   durationSec: number;
   targetSize: TargetSizePreset;
   theme: ArenaTheme;
+  targetScale: number;
+  targetDistance: number;
+  targetColor: string | null;
+  mapColor: string | null;
 }
 
 export const DEFAULT_APP_SETTINGS: CachedAppSettings = {
@@ -56,7 +60,11 @@ export const DEFAULT_ARENA_SETTINGS: CachedArenaSettings = {
   playerName: 'Player',
   durationSec: 30,
   targetSize: 'normal',
-  theme: 'cyber'
+  theme: 'cyber',
+  targetScale: 1.0,
+  targetDistance: 1.0,
+  targetColor: null,
+  mapColor: null
 };
 
 export function loadAppSettings(): CachedAppSettings {
@@ -147,7 +155,17 @@ export function loadArenaSettings(): CachedArenaSettings {
     if (!raw) return DEFAULT_ARENA_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<CachedArenaSettings>;
 
-    const validModes: TrainingMode[] = ['gridshot', 'tracking', 'micro', 'reflex'];
+    const validModes: TrainingMode[] = [
+      'gridshot',
+      'tracking',
+      'micro',
+      'reflex',
+      'sixshot',
+      'switching',
+      'strafetrack',
+      'peekhold',
+      'counterstrafe'
+    ];
     const validWeapons: WeaponProfile[] = ['silenced', 'rifle', 'heavy'];
     const validDurations = [15, 30, 60];
     const validSizes: TargetSizePreset[] = ['small', 'normal', 'large'];
@@ -179,7 +197,23 @@ export function loadArenaSettings(): CachedArenaSettings {
       theme:
         parsed.theme && validThemes.includes(parsed.theme)
           ? parsed.theme
-          : DEFAULT_ARENA_SETTINGS.theme
+          : DEFAULT_ARENA_SETTINGS.theme,
+      targetScale:
+        typeof parsed.targetScale === 'number' && parsed.targetScale >= 0.4 && parsed.targetScale <= 1.8
+          ? parsed.targetScale
+          : DEFAULT_ARENA_SETTINGS.targetScale,
+      targetDistance:
+        typeof parsed.targetDistance === 'number' && parsed.targetDistance >= 0.6 && parsed.targetDistance <= 1.6
+          ? parsed.targetDistance
+          : DEFAULT_ARENA_SETTINGS.targetDistance,
+      targetColor:
+        typeof parsed.targetColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.targetColor)
+          ? parsed.targetColor
+          : null,
+      mapColor:
+        typeof parsed.mapColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.mapColor)
+          ? parsed.mapColor
+          : null
     };
   } catch {
     return DEFAULT_ARENA_SETTINGS;

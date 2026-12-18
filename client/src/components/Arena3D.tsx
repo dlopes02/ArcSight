@@ -160,6 +160,10 @@ export function Arena3D({
   }, [activePlaylist, playlistStepIdx, initialMode]);
   const [targetSize, setTargetSize] = useState<TargetSizePreset>(initialArena.targetSize);
   const [theme, setTheme] = useState<ArenaTheme>(initialArena.theme);
+  const [targetScale, setTargetScale] = useState<number>(initialArena.targetScale);
+  const [targetDistance, setTargetDistance] = useState<number>(initialArena.targetDistance);
+  const [targetColor, setTargetColor] = useState<string | null>(initialArena.targetColor);
+  const [mapColor, setMapColor] = useState<string | null>(initialArena.mapColor);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [playerName, setPlayerName] = useState(initialArena.playerName);
@@ -176,9 +180,25 @@ export function Arena3D({
       playerName,
       durationSec,
       targetSize,
-      theme
+      theme,
+      targetScale,
+      targetDistance,
+      targetColor,
+      mapColor
     });
-  }, [mode, weapon, soundOn, playerName, durationSec, targetSize, theme]);
+  }, [
+    mode,
+    weapon,
+    soundOn,
+    playerName,
+    durationSec,
+    targetSize,
+    theme,
+    targetScale,
+    targetDistance,
+    targetColor,
+    mapColor
+  ]);
 
   const [hud, setHud] = useState<ArenaHudStats>({
     state: 'idle',
@@ -211,6 +231,10 @@ export function Arena3D({
       durationSec,
       targetSize,
       theme,
+      targetScale,
+      targetDistance,
+      targetColor,
+      mapColor,
       onHudUpdate: (stats) => setHud(stats)
     });
     engineRef.current = engine;
@@ -229,12 +253,27 @@ export function Arena3D({
       fov,
       durationSec,
       targetSize,
-      theme
+      theme,
+      targetScale,
+      targetDistance,
+      targetColor,
+      mapColor
     });
     setScoreSaved(false);
     setSaveError(null);
     setDiscordCopied(false);
-  }, [mode, degreesPerCount, fov, durationSec, targetSize, theme]);
+  }, [
+    mode,
+    degreesPerCount,
+    fov,
+    durationSec,
+    targetSize,
+    theme,
+    targetScale,
+    targetDistance,
+    targetColor,
+    mapColor
+  ]);
 
   const toggleFullscreen = useCallback(async () => {
     const shell = viewportShellRef.current;
@@ -756,6 +795,104 @@ export function Arena3D({
               <span>{t.arena.weapons[wId].sub}</span>
             </button>
           ))}
+        </div>
+
+        <hr className="panel-divider" />
+
+        <div className="card-header">
+          <div>
+            <span className="eyebrow">{pt ? 'PERSONALIZAÇÃO 3D' : '3D CUSTOMIZATION'}</span>
+            <h3>
+              <Sliders size={16} /> {pt ? 'Alvos & Mapa' : 'Targets & Map'}
+            </h3>
+          </div>
+        </div>
+
+        <label className="field">
+          <span>
+            {pt ? 'Tamanho dos Alvos' : 'Target Scale'}: <strong>{Math.round(targetScale * 100)}%</strong>
+          </span>
+          <input
+            type="range"
+            min={0.4}
+            max={1.8}
+            step={0.05}
+            value={targetScale}
+            onChange={(e) => setTargetScale(Number(e.target.value))}
+          />
+        </label>
+
+        <label className="field">
+          <span>
+            {pt ? 'Distância dos Alvos' : 'Target Distance'}:{' '}
+            <strong>
+              {targetDistance.toFixed(2)}x ({targetDistance < 0.9 ? (pt ? 'Perto' : 'Close') : targetDistance > 1.15 ? (pt ? 'Longe' : 'Far') : (pt ? 'Normal' : 'Standard')})
+            </strong>
+          </span>
+          <input
+            type="range"
+            min={0.6}
+            max={1.6}
+            step={0.05}
+            value={targetDistance}
+            onChange={(e) => setTargetDistance(Number(e.target.value))}
+          />
+        </label>
+
+        <div className="field">
+          <span>{pt ? 'Cor dos Alvos' : 'Target Color'}</span>
+          <div className="color-swatches">
+            {['#00f5d4', '#ff4655', '#facc15', '#22c55e', '#a855f7', '#ffffff'].map((hex) => (
+              <button
+                key={`tgt-${hex}`}
+                type="button"
+                className={`swatch ${targetColor === hex ? 'swatch-active' : ''}`}
+                style={{ backgroundColor: hex }}
+                onClick={() => setTargetColor(hex)}
+                aria-label={`Target color ${hex}`}
+              />
+            ))}
+            <input
+              type="color"
+              className="color-picker-inline"
+              value={targetColor ?? '#00f5d4'}
+              onChange={(e) => setTargetColor(e.target.value)}
+              title={pt ? 'Cor personalizada do alvo' : 'Custom target color'}
+            />
+            {targetColor && (
+              <button type="button" className="btn-ghost btn-sm" onClick={() => setTargetColor(null)}>
+                {pt ? 'Tema' : 'Theme'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="field">
+          <span>{pt ? 'Cor do Mapa / Paredes' : 'Map / Wall Color'}</span>
+          <div className="color-swatches">
+            {['#0d1424', '#1f2937', '#050505', '#1c1917', '#0f172a'].map((hex) => (
+              <button
+                key={`map-${hex}`}
+                type="button"
+                className={`swatch ${mapColor === hex ? 'swatch-active' : ''}`}
+                style={{ backgroundColor: hex }}
+                onClick={() => setMapColor(hex)}
+                aria-label={`Map color ${hex}`}
+              />
+            ))}
+            <input
+              type="color"
+              className="color-picker-inline"
+              value={mapColor ?? '#0d1424'}
+              onChange={(e) => setMapColor(e.target.value)}
+              title={pt ? 'Cor personalizada do mapa' : 'Custom map color'}
+            />
+            {mapColor && (
+              <button type="button" className="btn-ghost btn-sm" onClick={() => setMapColor(null)}>
+                {pt ? 'Tema' : 'Theme'}
+              </button>
+            )}
+          </div>
         </div>
 
         <hr className="panel-divider" />

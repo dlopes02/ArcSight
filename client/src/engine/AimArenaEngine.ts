@@ -15,6 +15,10 @@ export interface ArenaEngineConfig {
   durationSec: number;
   targetSize: TargetSizePreset;
   theme: ArenaTheme;
+  targetScale?: number;
+  targetDistance?: number;
+  targetColor?: string | null;
+  mapColor?: string | null;
   onHudUpdate: (stats: ArenaHudStats) => void;
 }
 
@@ -257,47 +261,65 @@ export class AimArenaEngine {
     this.accentLight.position.set(8, 5, -14);
     this.scene.add(this.accentLight);
 
-    const floorGrid = new THREE.GridHelper(40, 40, 0x1e3a5f, 0x111c33);
-    floorGrid.position.set(0, 0, -10);
+    const floorGrid = new THREE.GridHelper(60, 48, 0x1e3a5f, 0x111c33);
+    floorGrid.position.set(0, 0, -14);
     this.scene.add(floorGrid);
 
-    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 14), this.wallMaterial);
-    backWall.position.set(0, 7, -18);
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(42, 16), this.wallMaterial);
+    backWall.position.set(0, 8, -28);
     this.scene.add(backWall);
 
-    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(36, 14), this.wallMaterial);
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(48, 16), this.wallMaterial);
     leftWall.rotation.y = Math.PI / 2;
-    leftWall.position.set(-15, 7, -6);
+    leftWall.position.set(-18, 8, -10);
     this.scene.add(leftWall);
 
-    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(36, 14), this.wallMaterial);
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(48, 16), this.wallMaterial);
     rightWall.rotation.y = -Math.PI / 2;
-    rightWall.position.set(15, 7, -6);
+    rightWall.position.set(18, 8, -10);
     this.scene.add(rightWall);
 
-    const bottomStrip = new THREE.Mesh(new THREE.BoxGeometry(28, 0.08, 0.08), this.bottomStripMat);
-    bottomStrip.position.set(0, 0.1, -17.9);
+    const bottomStrip = new THREE.Mesh(new THREE.BoxGeometry(36, 0.08, 0.08), this.bottomStripMat);
+    bottomStrip.position.set(0, 0.1, -27.9);
     this.scene.add(bottomStrip);
 
-    const topStrip = new THREE.Mesh(new THREE.BoxGeometry(28, 0.06, 0.06), this.topStripMat);
-    topStrip.position.set(0, 8.2, -17.9);
+    const topStrip = new THREE.Mesh(new THREE.BoxGeometry(36, 0.06, 0.06), this.topStripMat);
+    topStrip.position.set(0, 9.2, -27.9);
     this.scene.add(topStrip);
 
-    const frameGrid = new THREE.GridHelper(16, 16, 0x1f2e4a, 0x121d33);
+    const frameGrid = new THREE.GridHelper(20, 16, 0x1f2e4a, 0x121d33);
     frameGrid.rotation.x = Math.PI / 2;
-    frameGrid.position.set(0, 4.2, -17.85);
+    frameGrid.position.set(0, 4.6, -27.85);
     this.scene.add(frameGrid);
   }
 
   private applyTheme(theme: ArenaTheme): void {
     const p = THEME_PALETTES[theme] ?? THEME_PALETTES.cyber;
-    this.scene.background = new THREE.Color(p.bg);
-    this.scene.fog = new THREE.FogExp2(p.bg, 0.022);
-    this.wallMaterial.color.setHex(p.wall);
-    this.targetMaterial.color.setHex(p.target);
-    this.targetMaterial.emissive.setHex(p.targetEmissive);
-    this.particleMaterial.color.setHex(p.target);
-    this.bottomStripMat.color.setHex(p.target);
+    if (this.config.mapColor) {
+      const mapCol = new THREE.Color(this.config.mapColor);
+      this.wallMaterial.color.copy(mapCol);
+      const bgCol = mapCol.clone().multiplyScalar(0.55);
+      this.scene.background = bgCol;
+      this.scene.fog = new THREE.FogExp2(bgCol.getHex(), 0.016);
+    } else {
+      this.scene.background = new THREE.Color(p.bg);
+      this.scene.fog = new THREE.FogExp2(p.bg, 0.016);
+      this.wallMaterial.color.setHex(p.wall);
+    }
+
+    if (this.config.targetColor) {
+      const tgtCol = new THREE.Color(this.config.targetColor);
+      this.targetMaterial.color.copy(tgtCol);
+      this.targetMaterial.emissive.copy(tgtCol).multiplyScalar(0.7);
+      this.particleMaterial.color.copy(tgtCol);
+      this.bottomStripMat.color.copy(tgtCol);
+    } else {
+      this.targetMaterial.color.setHex(p.target);
+      this.targetMaterial.emissive.setHex(p.targetEmissive);
+      this.particleMaterial.color.setHex(p.target);
+      this.bottomStripMat.color.setHex(p.target);
+    }
+
     this.topStripMat.color.setHex(p.accent);
     this.trackingActiveMaterial.color.setHex(p.accent);
     this.trackingActiveMaterial.emissive.setHex(p.accent);
@@ -309,19 +331,35 @@ export class AimArenaEngine {
     next: Partial<
       Pick<
         ArenaEngineConfig,
-        'mode' | 'degreesPerCount' | 'fov' | 'durationSec' | 'targetSize' | 'theme'
+        | 'mode'
+        | 'degreesPerCount'
+        | 'fov'
+        | 'durationSec'
+        | 'targetSize'
+        | 'theme'
+        | 'targetScale'
+        | 'targetDistance'
+        | 'targetColor'
+        | 'mapColor'
       >
     >
   ): void {
     const modeChanged = next.mode && next.mode !== this.config.mode;
     const durationChanged = next.durationSec && next.durationSec !== this.config.durationSec;
     const sizeChanged = next.targetSize && next.targetSize !== this.config.targetSize;
+    const scaleChanged =
+      next.targetScale !== undefined && next.targetScale !== this.config.targetScale;
+    const distChanged =
+      next.targetDistance !== undefined && next.targetDistance !== this.config.targetDistance;
     const themeChanged = next.theme && next.theme !== this.config.theme;
+    const colorChanged =
+      (next.targetColor !== undefined && next.targetColor !== this.config.targetColor) ||
+      (next.mapColor !== undefined && next.mapColor !== this.config.mapColor);
 
     this.config = { ...this.config, ...next };
 
-    if (themeChanged && next.theme) {
-      this.applyTheme(next.theme);
+    if (themeChanged || colorChanged) {
+      this.applyTheme(this.config.theme);
     }
 
     if (next.fov) {
@@ -330,7 +368,7 @@ export class AimArenaEngine {
       this.camera.updateProjectionMatrix();
     }
 
-    if (modeChanged || durationChanged || sizeChanged) {
+    if (modeChanged || durationChanged || sizeChanged || scaleChanged || distChanged) {
       this.resetSession();
     }
   }
@@ -432,6 +470,10 @@ export class AimArenaEngine {
     this.coverPillars = [];
   }
 
+  private scaledZ(baseZ: number): number {
+    return baseZ * (this.config.targetDistance ?? 1.0);
+  }
+
   private getGridPositions(): THREE.Vector3[] {
     const positions: THREE.Vector3[] = [];
     const cols = this.config.mode === 'reflex' || this.config.mode === 'sixshot' ? 5 : 4;
@@ -439,7 +481,7 @@ export class AimArenaEngine {
     const isMicro = this.config.mode === 'micro' || this.config.mode === 'sixshot';
     const spacingX = this.config.mode === 'sixshot' ? 2.1 : isMicro ? 1.55 : 2.45;
     const spacingY = this.config.mode === 'sixshot' ? 1.3 : isMicro ? 1.2 : 1.9;
-    const z = isMicro ? -15.5 : this.config.mode === 'reflex' ? -13.5 : -12;
+    const z = this.scaledZ(isMicro ? -15.5 : this.config.mode === 'reflex' ? -13.5 : -12);
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -452,7 +494,7 @@ export class AimArenaEngine {
   }
 
   private currentScale(): number {
-    return SIZE_SCALE[this.config.targetSize] ?? 1.0;
+    return (SIZE_SCALE[this.config.targetSize] ?? 1.0) * (this.config.targetScale ?? 1.0);
   }
 
   private spawnInitialTargets(): void {
@@ -462,7 +504,7 @@ export class AimArenaEngine {
     if (this.config.mode === 'tracking' || this.config.mode === 'strafetrack') {
       const mesh = new THREE.Mesh(this.targetGeometryTrack, this.targetMaterial);
       mesh.scale.setScalar(this.config.mode === 'strafetrack' ? scale * 0.85 : scale);
-      mesh.position.set(0, 2.8, -11.5);
+      mesh.position.set(0, 2.8, this.scaledZ(-11.5));
       this.scene.add(mesh);
       this.trackingTarget = mesh;
       return;
@@ -481,10 +523,11 @@ export class AimArenaEngine {
     }
 
     if (this.config.mode === 'peekhold') {
+      const pillarZ = this.scaledZ(-11.2);
       const leftPillar = new THREE.Mesh(this.coverPillarGeometry, this.coverMaterial);
-      leftPillar.position.set(-2.6, 2.6, -11.2);
+      leftPillar.position.set(-2.6, 2.6, pillarZ);
       const rightPillar = new THREE.Mesh(this.coverPillarGeometry, this.coverMaterial);
-      rightPillar.position.set(2.6, 2.6, -11.2);
+      rightPillar.position.set(2.6, 2.6, pillarZ);
       this.scene.add(leftPillar, rightPillar);
       this.coverPillars.push(leftPillar, rightPillar);
       this.spawnPeekTarget();
@@ -503,7 +546,7 @@ export class AimArenaEngine {
     mesh.scale.setScalar(this.currentScale() * 0.9);
     const x = (Math.random() - 0.5) * 9;
     const y = 2.0 + Math.random() * 3.0;
-    const z = -11.5 - Math.random() * 2.5;
+    const z = this.scaledZ(-11.5 - Math.random() * 2.5);
     mesh.position.set(x, y, z);
     this.scene.add(mesh);
     this.targets.push({
@@ -525,13 +568,14 @@ export class AimArenaEngine {
     this.peekTimer = 0.75 + Math.random() * 0.55;
 
     const baseX = this.peekSide * 2.6;
+    const peekZ = this.scaledZ(-12.4);
     const body = new THREE.Mesh(this.targetGeometryBody, this.targetMaterial);
     body.scale.setScalar(this.currentScale());
-    body.position.set(baseX, 2.0, -12.4);
+    body.position.set(baseX, 2.0, peekZ);
 
     const head = new THREE.Mesh(this.targetGeometryHead, this.trackingActiveMaterial);
     head.scale.setScalar(this.currentScale());
-    head.position.set(baseX, 2.68, -12.4);
+    head.position.set(baseX, 2.68, peekZ);
 
     this.scene.add(body, head);
     const now = performance.now();
@@ -944,7 +988,7 @@ export class AimArenaEngine {
         const x =
           Math.sin(this.trackingTime * 1.45) * 4.4 + Math.cos(this.trackingTime * 0.7) * 1.2;
         const y = 3.0 + Math.sin(this.trackingTime * 2.1) * 1.25;
-        const z = -11.5 + Math.cos(this.trackingTime * 0.9) * 1.6;
+        const z = this.scaledZ(-11.5) + Math.cos(this.trackingTime * 0.9) * 1.6;
         this.trackingTarget.position.set(x, y, z);
 
         this.trackingSampleAccum += dt;
@@ -982,6 +1026,7 @@ export class AimArenaEngine {
           this.strafeVelX = -this.strafeVelX;
         }
         this.strafePos.y = 2.7 + Math.sin(now * 0.004) * 0.45;
+        this.strafePos.z = this.scaledZ(-11.5);
         this.trackingTarget.position.copy(this.strafePos);
 
         this.trackingSampleAccum += dt;

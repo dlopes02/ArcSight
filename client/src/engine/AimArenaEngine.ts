@@ -891,6 +891,15 @@ export class AimArenaEngine {
     this.emitHud();
   };
 
+  private handlePointerLockError = (): void => {
+    this.isLocked = false;
+    this.rawInputActive = false;
+    if (this.state === 'playing') {
+      this.state = 'paused';
+    }
+    this.emitHud();
+  };
+
   private handleResize = (): void => {
     if (this.disposed) return;
     const width = Math.max(this.container.clientWidth, 320);
@@ -909,6 +918,7 @@ export class AimArenaEngine {
   private bindEvents(): void {
     document.addEventListener('mousemove', this.handlePointerMove);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.addEventListener('pointerlockerror', this.handlePointerLockError);
     document.addEventListener('fullscreenchange', this.handleFullscreenChange);
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
@@ -1152,6 +1162,7 @@ export class AimArenaEngine {
 
     document.removeEventListener('mousemove', this.handlePointerMove);
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.removeEventListener('pointerlockerror', this.handlePointerLockError);
     document.removeEventListener('fullscreenchange', this.handleFullscreenChange);
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);

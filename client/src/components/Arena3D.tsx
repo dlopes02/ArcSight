@@ -597,51 +597,53 @@ export function Arena3D({
             )}
           </div>
 
-          <div className="hud-setup-chip">
-            {targetGame?.shortName ?? 'FPS'} · {t.arena.hudSens}{' '}
-            <strong>{conversion?.targetSensitivity ?? '—'}</strong> ·{' '}
-            <strong>{conversion?.cmPer360 ?? '—'} cm/360°</strong> · FOV {fov}°
-          </div>
+          {hud.isLocked && (
+            <div className="hud-setup-chip">
+              {targetGame?.shortName ?? 'FPS'} · {t.arena.hudSens}{' '}
+              <strong>{conversion?.targetSensitivity ?? '—'}</strong> ·{' '}
+              <strong>{conversion?.cmPer360 ?? '—'} cm/360°</strong> · FOV {fov}°
+            </div>
+          )}
 
           {hud.state !== 'finished' && (
             <CrosshairOverlay config={crosshair} hitFlashId={hud.hitFlashId} />
           )}
 
-          {/* Idle / Paused Overlay */}
+          {/* Non-blocking bottom dock when idle/paused so 3D map & targets are 100% visible */}
           {(hud.state === 'idle' || hud.state === 'paused') && (
-            <div className="arena-overlay">
-              <div className="overlay-card">
+            <div className="arena-start-dock">
+              <div className="dock-info">
                 <span className="eyebrow">
                   {hud.state === 'paused' ? t.arena.pausedEyebrow : t.arena.readyEyebrow}
                 </span>
-                <h3>
+                <strong>
                   {hud.state === 'paused'
                     ? t.arena.pausedTitle
                     : t.arena.readyTitle(t.arena.modes[mode].label)}
-                </h3>
-                <p>
-                  {mode === 'tracking'
-                    ? t.arena.trackingDesc
-                    : mode === 'reflex'
-                      ? t.arena.reflexDesc
-                      : t.arena.defaultDesc}
-                </p>
-                <div className="overlay-btn-group">
-                  <button type="button" className="btn-primary btn-lg" onClick={handleStart}>
-                    <Play size={18} />
-                    {hud.state === 'paused' ? t.arena.resumeNow : t.arena.lockAndStart}
+                </strong>
+                <span>
+                  {pt
+                    ? 'Clica na Arena ou em Iniciar para travar o rato · ESC pausa · F tela cheia'
+                    : 'Click the Arena or Start to lock mouse · ESC pauses · F fullscreen'}
+                </span>
+              </div>
+              <div className="dock-actions">
+                <button type="button" className="btn-primary" onClick={handleStart}>
+                  <Play size={16} />
+                  {hud.state === 'paused'
+                    ? pt ? 'Retomar' : 'Resume'
+                    : pt ? 'Iniciar Treino' : 'Start Training'}
+                </button>
+                {!isFullscreen && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => void handleStartFullscreen()}
+                  >
+                    <Maximize2 size={15} />
+                    {pt ? 'Tela Cheia' : 'Fullscreen'}
                   </button>
-                  {!isFullscreen && (
-                    <button
-                      type="button"
-                      className="btn-secondary btn-lg"
-                      onClick={() => void handleStartFullscreen()}
-                    >
-                      <Maximize2 size={17} />
-                      {t.arena.fullscreenAndStart}
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             </div>
           )}

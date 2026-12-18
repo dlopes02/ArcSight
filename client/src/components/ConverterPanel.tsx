@@ -11,7 +11,7 @@ import {
   RotateCcw,
   Crown
 } from 'lucide-react';
-import { PRO_PLAYER_PRESETS } from '../domain/proPresets';
+import { PRO_GAME_BADGES, PRO_PLAYER_PRESETS } from '../domain/proPresets';
 import {
   SCOPE_PRESETS,
   computeAdsMultiplier,
@@ -186,7 +186,7 @@ export function ConverterPanel({
             >
               <div className="pro-card-top">
                 <strong>{pro.player}</strong>
-                <span className="pro-game-pill">{pro.gameId.toUpperCase()}</span>
+                <span className="pro-game-pill">{PRO_GAME_BADGES[pro.gameId] ?? pro.gameId.toUpperCase()}</span>
               </div>
               <span className="pro-team">{pro.team}</span>
               <div className="pro-specs">

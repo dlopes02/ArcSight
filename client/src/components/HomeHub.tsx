@@ -1,6 +1,6 @@
 import { ArrowRight, Crosshair, Play, ShieldCheck, SlidersHorizontal, Trophy, Zap } from 'lucide-react';
 import { WARMUP_PLAYLISTS, type WarmupPlaylist } from '../domain/playlists';
-import { PRO_PLAYER_PRESETS } from '../domain/proPresets';
+import { PRO_GAME_BADGES, PRO_PLAYER_PRESETS } from '../domain/proPresets';
 import type { AimSession, ConvertResult, GameDefinition, ProPlayerPreset, TrainingMode } from '../types';
 import { computeBenchmarkInfo } from './AnalyticsDashboard';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -146,7 +146,9 @@ export function HomeHub({
             >
               <div className="pro-chip-top">
                 <strong>{preset.player}</strong>
-                <span>{preset.team}</span>
+                <span className="pro-team-game">
+                  {preset.team} · <em className="pro-game-pill">{PRO_GAME_BADGES[preset.gameId] ?? preset.gameId.toUpperCase()}</em>
+                </span>
               </div>
               <div className="pro-chip-meta">
                 <span>{preset.dpi} DPI · {preset.sens}</span>

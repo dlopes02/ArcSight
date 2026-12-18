@@ -97,11 +97,18 @@ namespace ArcSightLauncher
             for (int i = 0; i < 40; i++)
             {
                 Thread.Sleep(500);
-                if (IsPortOpen("127.0.0.1", 5173))
+                if (IsPortOpen("::1", 5173) || IsPortOpen("127.0.0.1", 5173))
                 {
                     try
                     {
-                        Process.Start(new ProcessStartInfo("http://localhost:5173") { UseShellExecute = true });
+                        Console.WriteLine("[ArcSight] Opening http://localhost:5173 ...");
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = "cmd.exe",
+                            Arguments = "/c start \"\" \"http://localhost:5173\"",
+                            CreateNoWindow = true,
+                            UseShellExecute = false
+                        });
                     }
                     catch { }
                     return;
@@ -113,7 +120,8 @@ namespace ArcSightLauncher
         {
             try
             {
-                using (TcpClient client = new TcpClient())
+                AddressFamily family = host.Contains(":") ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
+                using (TcpClient client = new TcpClient(family))
                 {
                     IAsyncResult res = client.BeginConnect(host, port, null, null);
                     bool success = res.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(250));

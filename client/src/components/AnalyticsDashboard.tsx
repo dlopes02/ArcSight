@@ -18,20 +18,20 @@ interface BenchmarkRank {
 }
 
 const RANKS: BenchmarkRank[] = [
-  { name: 'BRONZE', color: '#cd7f32', minScore: 0 },
-  { name: 'SILVER', color: '#cbd5e1', minScore: 22000 },
-  { name: 'GOLD', color: '#facc15', minScore: 32000 },
-  { name: 'PLATINUM', color: '#38bdf8', minScore: 42000 },
-  { name: 'EMERALD', color: '#10b981', minScore: 52000 },
-  { name: 'DIAMOND', color: '#818cf8', minScore: 60000 },
-  { name: 'CHALLENGER', color: '#00f5d4', minScore: 70000 }
+  { name: 'BRONZE', color: '#b5764a', minScore: 0 },
+  { name: 'SILVER', color: '#c5c9c7', minScore: 22000 },
+  { name: 'GOLD', color: '#e8c46a', minScore: 32000 },
+  { name: 'PLATINUM', color: '#8fb0bd', minScore: 42000 },
+  { name: 'EMERALD', color: '#7fae86', minScore: 52000 },
+  { name: 'DIAMOND', color: '#b3a1c9', minScore: 60000 },
+  { name: 'CHALLENGER', color: '#e07a5f', minScore: 70000 }
 ];
 
 export function computeBenchmarkInfo(sessions: AimSession[], pt = false) {
   if (sessions.length === 0) {
     return {
       isUnranked: true,
-      rank: { name: pt ? 'SEM RANK' : 'UNRANKED', color: '#94a3b8', minScore: 0 },
+      rank: { name: pt ? 'SEM RANK' : 'UNRANKED', color: '#a8a096', minScore: 0 },
       nextRank: RANKS[0],
       avgScore: 0,
       progressPct: 0
@@ -212,7 +212,7 @@ export function AnalyticsDashboard({
                     })
                     .join(' ')}
                   fill="none"
-                  stroke="rgba(148,163,184,0.18)"
+                  stroke="rgba(169,146,125,0.18)"
                   strokeWidth="1"
                 />
               ))}
@@ -224,13 +224,13 @@ export function AnalyticsDashboard({
                 const ly = cy + Math.sin(angle) * (maxR + 14);
                 return (
                   <g key={axis.label}>
-                    <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="rgba(148,163,184,0.15)" />
+                    <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="rgba(169,146,125,0.15)" />
                     <text
                       x={lx}
                       y={ly}
                       textAnchor="middle"
                       dominantBaseline="middle"
-                      fill="#cbd5e1"
+                      fill="#c5c9c7"
                       fontSize="9.5"
                       fontWeight="600"
                     >
@@ -241,8 +241,8 @@ export function AnalyticsDashboard({
               })}
               <polygon
                 points={radarPoints}
-                fill="rgba(0, 245, 212, 0.22)"
-                stroke="#00f5d4"
+                fill="rgba(205, 178, 149, 0.22)"
+                stroke="#cdb295"
                 strokeWidth="2"
               />
             </svg>
@@ -287,13 +287,13 @@ export function AnalyticsDashboard({
           ) : (
             <div className="chart-wrap">
               <svg viewBox="0 0 320 135" className="line-chart-svg">
-                <line x1="18" y1="22" x2="302" y2="22" stroke="rgba(148,163,184,0.12)" />
-                <line x1="18" y1="70" x2="302" y2="70" stroke="rgba(148,163,184,0.12)" />
-                <line x1="18" y1="118" x2="302" y2="118" stroke="rgba(148,163,184,0.2)" />
+                <line x1="18" y1="22" x2="302" y2="22" stroke="rgba(169,146,125,0.12)" />
+                <line x1="18" y1="70" x2="302" y2="70" stroke="rgba(169,146,125,0.12)" />
+                <line x1="18" y1="118" x2="302" y2="118" stroke="rgba(169,146,125,0.2)" />
                 {chartSessions.length > 1 && (
                   <polyline
                     fill="none"
-                    stroke="#00f5d4"
+                    stroke="#cdb295"
                     strokeWidth="2.4"
                     strokeLinejoin="round"
                     points={chartPoints}
@@ -303,7 +303,7 @@ export function AnalyticsDashboard({
                   const x = chartSessions.length <= 1 ? 160 : 18 + (i / (chartSessions.length - 1)) * 284;
                   const y = 118 - (s.score / maxChartScore) * 96;
                   return (
-                    <circle key={s.id} cx={x} cy={y} r="3.8" fill="#ff4655" stroke="#070b14" strokeWidth="1.5">
+                    <circle key={s.id} cx={x} cy={y} r="3.8" fill="#d9644a" stroke="#0a0908" strokeWidth="1.5">
                       <title>{`${s.mode.toUpperCase()}: ${s.score} pts (${s.accuracy}%)`}</title>
                     </circle>
                   );

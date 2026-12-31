@@ -1,31 +1,33 @@
-/* Palette: #f7c1bb #885a5a #353a47 #84b082 #dc136c (plus tints/shades for contrast) */
+/* Orange accent (#ff9a4a, #ffc35c) and navy boxes on a cobalt page */
 :root {
-  --bg: #111217;
-  --surface: #1a1c23;
-  --surface-elevated: #262a34;
-  --text: #f8f3f2;
-  --text-muted: #b0a7ab;
-  --accent: #f25c98;
-  --accent-fill: #dc136c;
-  --accent-2: #b00f57;
-  --on-accent: #ffffff;
-  --coral: #ef7a5a;
-  --coral-soft: #f7c1bb;
-  --amber: #e0a458;
-  --amber-soft: #f3d9b0;
-  --gold: #e9c46a;
-  --info: #9cc79a;
-  --bg-rgb: 17, 18, 23;
-  --surface-rgb: 26, 28, 35;
-  --elevated-rgb: 38, 42, 52;
-  --accent-rgb: 242, 92, 152;
-  --accent-2-rgb: 176, 15, 87;
-  --coral-rgb: 239, 122, 90;
-  --amber-rgb: 224, 164, 88;
-  --gold-rgb: 233, 196, 106;
-  --info-rgb: 156, 199, 154;
-  --line-rgb: 176, 167, 171;
-  --border: rgba(136, 90, 90, 0.35);
+  --bg: #2546b0;
+  --surface: #0a1230;
+  --surface-elevated: #162150;
+  --text: #f5f7ff;
+  --text-muted: #ccd4ee;
+  --accent: #ffb070;
+  --accent-fill: #ff9a4a;
+  --accent-2: #ffc35c;
+  --on-accent: #241203;
+  --coral: #ffb09c;
+  --coral-soft: #ffdccf;
+  --amber: #ffc870;
+  --amber-soft: #ffe9c0;
+  --gold: #ffe08a;
+  --info: #9adcff;
+  /* Inset wells inside boxes; deliberately darker than the page --bg */
+  --bg-rgb: 6, 11, 32;
+  --surface-rgb: 10, 18, 48;
+  --elevated-rgb: 22, 33, 80;
+  --accent-rgb: 255, 176, 112;
+  --accent-2-rgb: 255, 195, 92;
+  --coral-rgb: 255, 176, 156;
+  --amber-rgb: 255, 200, 112;
+  --gold-rgb: 255, 224, 138;
+  --info-rgb: 154, 220, 255;
+  --line-rgb: 204, 212, 238;
+  --glow-rgb: 74, 114, 238;
+  --border: rgba(204, 212, 238, 0.22);
   --border-strong: rgba(var(--accent-rgb), 0.35);
   --radius: 14px;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -40,8 +42,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: radial-gradient(circle at top right, rgba(var(--accent-rgb), 0.08), transparent 40%),
-    radial-gradient(circle at bottom left, rgba(53, 58, 71, 0.45), transparent 40%), var(--bg);
+  background: radial-gradient(circle at top right, rgba(var(--glow-rgb), 0.08), transparent 40%),
+    radial-gradient(circle at bottom left, rgba(var(--glow-rgb), 0.2), transparent 40%), var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   min-height: 100vh;
@@ -66,7 +68,7 @@ body {
   gap: 16px;
   flex-wrap: wrap;
   padding: 14px 20px;
-  background: rgba(var(--surface-rgb), 0.85);
+  background: var(--surface);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -131,7 +133,7 @@ body {
 }
 
 .nav-pill-active {
-  background: rgba(var(--accent-rgb), 0.12);
+  background: linear-gradient(rgba(var(--accent-rgb), 0.12), rgba(var(--accent-rgb), 0.12)), var(--surface);
   border-color: var(--border-strong);
   color: var(--accent);
 }
@@ -394,7 +396,7 @@ body {
 
 /* Result Card */
 .result-card {
-  background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.06), var(--surface) 45%);
+  background: var(--surface);
 }
 
 .hero-sens {
@@ -683,7 +685,7 @@ a:focus-visible {
 
 .mode-tab-active {
   border-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.1);
+  background: linear-gradient(rgba(var(--accent-rgb), 0.1), rgba(var(--accent-rgb), 0.1)), var(--surface);
 }
 
 .mode-tab-active strong {
@@ -701,7 +703,7 @@ a:focus-visible {
   height: 540px;
   border-radius: var(--radius);
   overflow: hidden;
-  border: 1px solid rgba(242, 92, 152, 0.35);
+  border: 1px solid rgba(255, 176, 112, 0.35);
   background: #050811;
   user-select: none;
 }
@@ -957,7 +959,7 @@ a:focus-visible {
   position: relative;
   height: 92px;
   border-radius: 10px;
-  background: radial-gradient(circle, #353a47 0%, #111217 100%);
+  background: radial-gradient(circle, var(--surface-elevated) 0%, rgb(var(--bg-rgb)) 100%);
   border: 1px solid var(--border);
 }
 
@@ -1156,7 +1158,7 @@ a:focus-visible {
 
 /* Pro Players Strip */
 .pro-strip-card {
-  background: linear-gradient(145deg, rgba(var(--gold-rgb), 0.05), rgba(var(--accent-rgb), 0.04), var(--surface));
+  background: var(--surface);
   border-color: rgba(var(--gold-rgb), 0.22);
 }
 
@@ -1250,7 +1252,7 @@ a:focus-visible {
 /* PSA Sens Finder */
 .psa-card {
   border-color: rgba(var(--accent-rgb), 0.25);
-  background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.05), var(--surface) 60%);
+  background: var(--surface);
 }
 
 .psa-body {
@@ -1431,7 +1433,7 @@ a:focus-visible {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.07), var(--surface));
+  background: var(--surface);
   border-color: var(--border-strong);
 }
 
@@ -1516,7 +1518,7 @@ a:focus-visible {
   min-height: 230px;
   border-radius: 14px;
   border: 1px dashed var(--border-strong);
-  background: radial-gradient(circle at center, rgba(var(--accent-rgb), 0.08), var(--surface-elevated));
+  background: radial-gradient(circle at center, rgba(var(--glow-rgb), 0.08), var(--surface-elevated));
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -1666,7 +1668,7 @@ a:focus-visible {
   grid-template-columns: 1.55fr 1fr;
   gap: 20px;
   align-items: stretch;
-  background: linear-gradient(135deg, rgba(var(--surface-rgb), 0.95), rgba(var(--accent-rgb), 0.05));
+  background: var(--surface);
 }
 
 .hub-hero-main {

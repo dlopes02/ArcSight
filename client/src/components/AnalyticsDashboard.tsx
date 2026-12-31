@@ -21,17 +21,17 @@ const RANKS: BenchmarkRank[] = [
   { name: 'BRONZE', color: '#b5764a', minScore: 0 },
   { name: 'SILVER', color: '#c5c9c7', minScore: 22000 },
   { name: 'GOLD', color: '#e8c46a', minScore: 32000 },
-  { name: 'PLATINUM', color: '#8fb0bd', minScore: 42000 },
+  { name: 'PLATINUM', color: '#9fe3e6', minScore: 42000 },
   { name: 'EMERALD', color: '#84b082', minScore: 52000 },
-  { name: 'DIAMOND', color: '#b3a1c9', minScore: 60000 },
-  { name: 'CHALLENGER', color: '#f25c98', minScore: 70000 }
+  { name: 'DIAMOND', color: '#92bcea', minScore: 60000 },
+  { name: 'CHALLENGER', color: '#ff9a4a', minScore: 70000 }
 ];
 
 export function computeBenchmarkInfo(sessions: AimSession[], pt = false) {
   if (sessions.length === 0) {
     return {
       isUnranked: true,
-      rank: { name: pt ? 'SEM RANK' : 'UNRANKED', color: '#b0a7ab', minScore: 0 },
+      rank: { name: pt ? 'SEM RANK' : 'UNRANKED', color: '#ccd4ee', minScore: 0 },
       nextRank: RANKS[0],
       avgScore: 0,
       progressPct: 0
@@ -212,7 +212,7 @@ export function AnalyticsDashboard({
                     })
                     .join(' ')}
                   fill="none"
-                  stroke="rgba(176,167,171,0.18)"
+                  stroke="rgba(204,212,238,0.18)"
                   strokeWidth="1"
                 />
               ))}
@@ -224,7 +224,7 @@ export function AnalyticsDashboard({
                 const ly = cy + Math.sin(angle) * (maxR + 14);
                 return (
                   <g key={axis.label}>
-                    <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="rgba(176,167,171,0.15)" />
+                    <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="rgba(204,212,238,0.15)" />
                     <text
                       x={lx}
                       y={ly}
@@ -241,8 +241,8 @@ export function AnalyticsDashboard({
               })}
               <polygon
                 points={radarPoints}
-                fill="rgba(242, 92, 152, 0.22)"
-                stroke="#f25c98"
+                fill="rgba(255, 176, 112, 0.22)"
+                stroke="#ff9a4a"
                 strokeWidth="2"
               />
             </svg>
@@ -287,13 +287,13 @@ export function AnalyticsDashboard({
           ) : (
             <div className="chart-wrap">
               <svg viewBox="0 0 320 135" className="line-chart-svg">
-                <line x1="18" y1="22" x2="302" y2="22" stroke="rgba(176,167,171,0.12)" />
-                <line x1="18" y1="70" x2="302" y2="70" stroke="rgba(176,167,171,0.12)" />
-                <line x1="18" y1="118" x2="302" y2="118" stroke="rgba(176,167,171,0.2)" />
+                <line x1="18" y1="22" x2="302" y2="22" stroke="rgba(204,212,238,0.12)" />
+                <line x1="18" y1="70" x2="302" y2="70" stroke="rgba(204,212,238,0.12)" />
+                <line x1="18" y1="118" x2="302" y2="118" stroke="rgba(204,212,238,0.2)" />
                 {chartSessions.length > 1 && (
                   <polyline
                     fill="none"
-                    stroke="#f25c98"
+                    stroke="#ff9a4a"
                     strokeWidth="2.4"
                     strokeLinejoin="round"
                     points={chartPoints}
@@ -303,7 +303,7 @@ export function AnalyticsDashboard({
                   const x = chartSessions.length <= 1 ? 160 : 18 + (i / (chartSessions.length - 1)) * 284;
                   const y = 118 - (s.score / maxChartScore) * 96;
                   return (
-                    <circle key={s.id} cx={x} cy={y} r="3.8" fill="#f7c1bb" stroke="#111217" strokeWidth="1.5">
+                    <circle key={s.id} cx={x} cy={y} r="3.8" fill="#ffe08a" stroke="#0a1230" strokeWidth="1.5">
                       <title>{`${s.mode.toUpperCase()}: ${s.score} pts (${s.accuracy}%)`}</title>
                     </circle>
                   );

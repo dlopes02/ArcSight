@@ -25,13 +25,13 @@ function New-ArcSightBitmap([int]$size) {
   $path.AddArc($margin, $margin + $boxSize - $diam, $diam, $diam, 90, 90)
   $path.CloseFigure()
 
-  $raspberry = [System.Drawing.Color]::FromArgb(255, 220, 19, 108)
-  $raspberryDark = [System.Drawing.Color]::FromArgb(255, 176, 15, 87)
+  $orange = [System.Drawing.Color]::FromArgb(255, 255, 154, 74)
+  $amber = [System.Drawing.Color]::FromArgb(255, 255, 195, 92)
   $gradRect = New-Object System.Drawing.RectangleF(0, 0, [float]$size, [float]$size)
-  $gradBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($gradRect, $raspberry, $raspberryDark, 45.0)
+  $gradBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($gradRect, $orange, $amber, 45.0)
   $g.FillPath($gradBrush, $path)
 
-  $mark = [System.Drawing.Color]::FromArgb(255, 255, 255, 255)
+  $mark = [System.Drawing.Color]::FromArgb(255, 36, 18, 3)
   $penW = [float][Math]::Max(1.5, $size * 0.065)
   $crossPen = New-Object System.Drawing.Pen($mark, $penW)
   $crossPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round

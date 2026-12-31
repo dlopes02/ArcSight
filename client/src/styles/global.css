@@ -1,30 +1,31 @@
-/* Palette: #0a0908 #22333b #f2f4f3 #a9927d #5e503f (plus tints/shades for contrast) */
+/* Palette: #f7c1bb #885a5a #353a47 #84b082 #dc136c (plus tints/shades for contrast) */
 :root {
-  --bg: #0a0908;
-  --surface: #141311;
-  --surface-elevated: #1b2327;
-  --text: #f2f4f3;
-  --text-muted: #a8a096;
-  --accent: #cdb295;
-  --accent-2: #a9927d;
-  --on-accent: #0a0908;
-  --coral: #d9644a;
-  --coral-soft: #eeb3a4;
-  --amber: #d8973c;
-  --amber-soft: #efd6a6;
-  --gold: #e8c46a;
-  --info: #8fb0bd;
-  --bg-rgb: 10, 9, 8;
-  --surface-rgb: 20, 19, 17;
-  --elevated-rgb: 27, 35, 39;
-  --accent-rgb: 205, 178, 149;
-  --accent-2-rgb: 169, 146, 125;
-  --coral-rgb: 217, 100, 74;
-  --amber-rgb: 216, 151, 60;
-  --gold-rgb: 232, 196, 106;
-  --info-rgb: 143, 176, 189;
-  --line-rgb: 169, 146, 125;
-  --border: rgba(94, 80, 63, 0.4);
+  --bg: #111217;
+  --surface: #1a1c23;
+  --surface-elevated: #262a34;
+  --text: #f8f3f2;
+  --text-muted: #b0a7ab;
+  --accent: #f25c98;
+  --accent-fill: #dc136c;
+  --accent-2: #b00f57;
+  --on-accent: #ffffff;
+  --coral: #ef7a5a;
+  --coral-soft: #f7c1bb;
+  --amber: #e0a458;
+  --amber-soft: #f3d9b0;
+  --gold: #e9c46a;
+  --info: #9cc79a;
+  --bg-rgb: 17, 18, 23;
+  --surface-rgb: 26, 28, 35;
+  --elevated-rgb: 38, 42, 52;
+  --accent-rgb: 242, 92, 152;
+  --accent-2-rgb: 176, 15, 87;
+  --coral-rgb: 239, 122, 90;
+  --amber-rgb: 224, 164, 88;
+  --gold-rgb: 233, 196, 106;
+  --info-rgb: 156, 199, 154;
+  --line-rgb: 176, 167, 171;
+  --border: rgba(136, 90, 90, 0.35);
   --border-strong: rgba(var(--accent-rgb), 0.35);
   --radius: 14px;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -40,7 +41,7 @@ body {
   margin: 0;
   padding: 0;
   background: radial-gradient(circle at top right, rgba(var(--accent-rgb), 0.08), transparent 40%),
-    radial-gradient(circle at bottom left, rgba(34, 51, 59, 0.45), transparent 40%), var(--bg);
+    radial-gradient(circle at bottom left, rgba(53, 58, 71, 0.45), transparent 40%), var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   min-height: 100vh;
@@ -81,7 +82,7 @@ body {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: linear-gradient(135deg, var(--accent-fill), var(--accent-2));
   color: var(--on-accent);
   display: grid;
   place-items: center;
@@ -237,7 +238,7 @@ body {
 }
 
 .lang-btn-active {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
   font-weight: 800;
   box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.45);
@@ -502,7 +503,7 @@ body {
 
 .meter-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--coral), var(--amber), var(--accent));
+  background: linear-gradient(90deg, var(--coral), var(--amber), var(--info));
   border-radius: 999px;
   transition: width 0.25s ease;
 }
@@ -533,7 +534,7 @@ body {
 
 .btn-primary {
   border: none;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: linear-gradient(135deg, var(--accent-fill), var(--accent-2));
   color: var(--on-accent);
 }
 
@@ -700,7 +701,7 @@ a:focus-visible {
   height: 540px;
   border-radius: var(--radius);
   overflow: hidden;
-  border: 1px solid rgba(205, 178, 149, 0.35);
+  border: 1px solid rgba(242, 92, 152, 0.35);
   background: #050811;
   user-select: none;
 }
@@ -956,7 +957,7 @@ a:focus-visible {
   position: relative;
   height: 92px;
   border-radius: 10px;
-  background: radial-gradient(circle, #22333b 0%, #0a0908 100%);
+  background: radial-gradient(circle, #353a47 0%, #111217 100%);
   border: 1px solid var(--border);
 }
 
@@ -1502,8 +1503,8 @@ a:focus-visible {
 
 .reflex-ready {
   background: linear-gradient(145deg, #4f7d54, #2b4a31);
-  border-color: #8dbd8f;
-  box-shadow: 0 0 32px rgba(111, 162, 126, 0.35);
+  border-color: #84b082;
+  box-shadow: 0 0 32px rgba(132, 176, 130, 0.35);
 }
 
 .reflex-too-soon {
@@ -2385,6 +2386,7 @@ a:focus-visible {
   --text: #f1f5f9;
   --text-muted: #94a3b8;
   --accent: #00f5d4;
+  --accent-fill: #00f5d4;
   --accent-2: #0ea5e9;
   --on-accent: #041019;
   --coral: #ff4655;

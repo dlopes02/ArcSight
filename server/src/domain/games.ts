@@ -21,7 +21,7 @@ export const GAMES: GameDefinition[] = [
     minSens: 0.01,
     maxSens: 10,
     accentColor: '#ff4655',
-    notes: 'FOV horizontal travado em 103° (16:9).'
+    notes: 'FOV horizontal fixo em 103° (16:9).'
   },
   {
     id: 'cs2',
@@ -32,7 +32,7 @@ export const GAMES: GameDefinition[] = [
     minSens: 0.05,
     maxSens: 20,
     accentColor: '#f59e0b',
-    notes: 'Baseado em m_yaw 0.022 padrão da engine Source 2.'
+    notes: 'Usa o m_yaw padrão do Source 2 (0.022).'
   },
   {
     id: 'apex',
@@ -65,7 +65,7 @@ export const GAMES: GameDefinition[] = [
     minSens: 0.1,
     maxSens: 100,
     accentColor: '#38bdf8',
-    notes: 'Valor em porcentagem (%) do slider X/Y no menu do jogo.'
+    notes: 'Valor em percentagem (%) do slider X/Y no menu do jogo.'
   },
   {
     id: 'cod',

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -18,6 +18,12 @@ namespace ArcSightStandalone
         private const int DefaultPort = 3001;
         private const string ResourceName = "ArcSight.payload.zip";
 
+        // Messages follow the Windows display language: Portuguese or English
+        private static string L(string en, string pt)
+        {
+            return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pt" ? pt : en;
+        }
+
         [STAThread]
         private static int Main()
         {
@@ -34,8 +40,8 @@ namespace ArcSightStandalone
             if (string.IsNullOrEmpty(versionHash))
             {
                 MessageBox.Show(
-                    "ArcSight standalone payload is missing or corrupted.",
-                    "ArcSight PRO",
+                    L("ArcSight standalone payload is missing or corrupted.", "Os ficheiros do ArcSight estão em falta ou danificados."),
+                    "ArcSight",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -53,8 +59,8 @@ namespace ArcSightStandalone
                 if (!ExtractPayloadWithProgress(standaloneRoot, extractDir, readyFile, out extractError))
                 {
                     MessageBox.Show(
-                        "Failed to prepare ArcSight PRO:\n\n" + extractError,
-                        "ArcSight PRO",
+                        L("Failed to prepare ArcSight:\n\n", "Não foi possível preparar o ArcSight:\n\n") + extractError,
+                        "ArcSight",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
@@ -102,8 +108,8 @@ namespace ArcSightStandalone
                     if (serverProcess == null)
                     {
                         MessageBox.Show(
-                            "Failed to start ArcSight local engine.",
-                            "ArcSight PRO",
+                            L("Failed to start ArcSight local engine.", "Não foi possível iniciar o servidor local do ArcSight."),
+                            "ArcSight",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error
                         );
@@ -113,8 +119,8 @@ namespace ArcSightStandalone
                     if (!WaitForServer(chosenPort, 15000))
                     {
                         MessageBox.Show(
-                            "ArcSight local server did not respond on port " + chosenPort + ".",
-                            "ArcSight PRO",
+                            L("ArcSight local server did not respond on port ", "O servidor local do ArcSight não respondeu na porta ") + chosenPort + ".",
+                            "ArcSight",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error
                         );
@@ -141,7 +147,7 @@ namespace ArcSightStandalone
                 {
                     FileName = browserExe,
                     Arguments = string.Format(
-                        "--app={0} --user-data-dir=\"{1}\" --window-size=1440,900 --no-first-run --no-default-browser-check",
+                        "--app={0} --user-data-dir=\"{1}\" --window-size=1440,900 --no-first-run --no-default-browser-check --disable-extensions",
                         appUrl,
                         profileDir
                     ),
@@ -159,8 +165,8 @@ namespace ArcSightStandalone
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Failed to launch ArcSight PRO:\n" + ex.Message,
-                    "ArcSight PRO",
+                    L("Failed to launch ArcSight:\n", "Não foi possível abrir o ArcSight:\n") + ex.Message,
+                    "ArcSight",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -209,7 +215,7 @@ namespace ArcSightStandalone
 
             using (Form form = new Form())
             {
-                form.Text = "ArcSight PRO";
+                form.Text = "ArcSight";
                 form.FormBorderStyle = FormBorderStyle.FixedDialog;
                 form.StartPosition = FormStartPosition.CenterScreen;
                 form.MaximizeBox = false;
@@ -220,7 +226,7 @@ namespace ArcSightStandalone
 
                 Label statusLabel = new Label
                 {
-                    Text = "Preparing ArcSight PRO (first run only)...",
+                    Text = L("Preparing ArcSight (first run only)...", "A preparar o ArcSight (só na primeira vez)..."),
                     AutoSize = false,
                     Location = new Point(18, 18),
                     Size = new Size(384, 24),
@@ -253,7 +259,7 @@ namespace ArcSightStandalone
                             {
                                 if (resStream == null)
                                 {
-                                    err = "Embedded payload resource not found.";
+                                    err = L("Embedded payload resource not found.", "Não foram encontrados os ficheiros incluídos na aplicação.");
                                     return;
                                 }
                                 using (FileStream fs = File.Create(tempZip))

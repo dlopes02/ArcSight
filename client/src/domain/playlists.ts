@@ -20,53 +20,53 @@ export interface WarmupPlaylist {
 export const WARMUP_PLAYLISTS: WarmupPlaylist[] = [
   {
     id: 'valorant-warmup',
-    titlePt: 'Valorant Radiant Warmup',
-    titleEn: 'Valorant Radiant Warmup',
-    subtitlePt: 'Precisão micro, angle hold e flicks limpos',
+    titlePt: 'Aquecimento Valorant',
+    titleEn: 'Valorant Warmup',
+    subtitlePt: 'Alvos pequenos, segurar ângulos e flicks',
     subtitleEn: 'Micro precision, angle holds & clean flicks',
-    badge: 'TAC FPS',
+    badge: 'VALORANT',
     steps: [
-      { mode: 'sixshot', durationSec: 45, labelPt: 'Sixshot Precisão', labelEn: 'Sixshot Precision' },
-      { mode: 'peekhold', durationSec: 45, labelPt: 'Angle Hold & Peek', labelEn: 'Angle Hold & Peek' },
-      { mode: 'micro', durationSec: 45, labelPt: 'Micro-Ajuste', labelEn: 'Micro-Adjustment' }
+      { mode: 'sixshot', durationSec: 45, labelPt: 'Sixshot', labelEn: 'Sixshot Precision' },
+      { mode: 'peekhold', durationSec: 45, labelPt: 'Segurar ângulo', labelEn: 'Angle Hold & Peek' },
+      { mode: 'micro', durationSec: 45, labelPt: 'Ajustes finos', labelEn: 'Micro-Adjustment' }
     ]
   },
   {
     id: 'cs2-prematch',
-    titlePt: 'CS2 Faceit Pre-Match',
-    titleEn: 'CS2 Faceit Pre-Match',
-    subtitlePt: 'Counter-strafe, reflexo e headshot micro',
+    titlePt: 'Antes do jogo, CS2',
+    titleEn: 'CS2 Pre-Match',
+    subtitlePt: 'Counter-strafe, reflexo e headshots',
     subtitleEn: 'Counter-strafing, reflexes & headshot micro',
     badge: 'CS2',
     steps: [
       { mode: 'counterstrafe', durationSec: 45, labelPt: 'Counter-Strafe (A/D)', labelEn: 'Counter-Strafe (A/D)' },
       { mode: 'reflex', durationSec: 45, labelPt: 'Reflex Shot', labelEn: 'Reflex Shot' },
-      { mode: 'sixshot', durationSec: 45, labelPt: 'Sixshot Precisão', labelEn: 'Sixshot Precision' }
+      { mode: 'sixshot', durationSec: 45, labelPt: 'Sixshot', labelEn: 'Sixshot Precision' }
     ]
   },
   {
     id: 'apex-tracking',
-    titlePt: 'Apex / OW2 Tracking Mastery',
-    titleEn: 'Apex / OW2 Tracking Mastery',
-    subtitlePt: 'Strafe reativo, target switching e tracking fluido',
+    titlePt: 'Tracking para Apex e OW2',
+    titleEn: 'Apex and OW2 Tracking',
+    subtitlePt: 'Seguir alvos e trocar entre eles',
     subtitleEn: 'Reactive strafe, target switching & smooth tracking',
-    badge: 'TRACK',
+    badge: 'APEX / OW2',
     steps: [
-      { mode: 'strafetrack', durationSec: 45, labelPt: 'Strafe Reativo', labelEn: 'Reactive Strafe' },
-      { mode: 'switching', durationSec: 45, labelPt: 'Target Switching', labelEn: 'Target Switching' },
-      { mode: 'tracking', durationSec: 45, labelPt: 'Tracking Contínuo', labelEn: 'Smooth Tracking' }
+      { mode: 'strafetrack', durationSec: 45, labelPt: 'Alvo que muda de direção', labelEn: 'Reactive Strafe' },
+      { mode: 'switching', durationSec: 45, labelPt: 'Troca de alvos', labelEn: 'Target Switching' },
+      { mode: 'tracking', durationSec: 45, labelPt: 'Tracking contínuo', labelEn: 'Smooth Tracking' }
     ]
   },
   {
     id: 'auto-sens',
-    titlePt: 'Calibração Auto-Sens (60s)',
-    titleEn: 'Auto-Sens Calibration (60s)',
-    subtitlePt: 'Mede overshoot/undershoot para encontrar o cm/360 ideal',
-    subtitleEn: 'Measures overshoot/undershoot to find your ideal cm/360',
-    badge: 'AI CALIB',
+    titlePt: 'Calibrar sensibilidade (60 s)',
+    titleEn: 'Sensitivity Calibration (60 s)',
+    subtitlePt: 'Mede os teus erros e sugere um cm/360',
+    subtitleEn: 'Measures your misses and suggests a cm/360',
+    badge: 'CM/360',
     steps: [
-      { mode: 'micro', durationSec: 30, labelPt: 'Teste Micro Flick', labelEn: 'Micro Flick Test' },
-      { mode: 'strafetrack', durationSec: 30, labelPt: 'Teste Strafe Control', labelEn: 'Strafe Control Test' }
+      { mode: 'micro', durationSec: 30, labelPt: 'Flicks curtos', labelEn: 'Micro Flick Test' },
+      { mode: 'strafetrack', durationSec: 30, labelPt: 'Alvo em movimento', labelEn: 'Strafe Control Test' }
     ]
   }
 ];

@@ -13,43 +13,25 @@ function New-ArcSightBitmap([int]$size) {
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 
-  $margin = [float][Math]::Max(1, [int]($size * 0.04))
-  $boxSize = [float]($size - (2 * $margin))
-  $radius = [float][Math]::Max(3, $boxSize * 0.24)
-  $diam = [float]($radius * 2)
+  # Two blades forming an "A" on a tile with one cut corner (same 64-unit geometry as favicon.svg)
+  $u = [float]($size / 64.0)
+  $orange = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 255, 154, 74))
+  $mark = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 36, 18, 3))
+  $shapes = @(
+    @($orange, @(2, 2, 48, 2, 62, 16, 62, 62, 2, 62)),
+    @($mark, @(8, 54, 27, 12, 38, 12, 19, 54)),
+    @($mark, @(41, 19, 57, 54, 46, 54, 35.5, 31))
+  )
+  foreach ($shape in $shapes) {
+    $xy = $shape[1]
+    $points = for ($k = 0; $k -lt $xy.Count; $k += 2) {
+      New-Object System.Drawing.PointF([float]($xy[$k] * $u), [float]($xy[$k + 1] * $u))
+    }
+    $g.FillPolygon($shape[0], [System.Drawing.PointF[]]$points)
+  }
 
-  $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $path.AddArc($margin, $margin, $diam, $diam, 180, 90)
-  $path.AddArc($margin + $boxSize - $diam, $margin, $diam, $diam, 270, 90)
-  $path.AddArc($margin + $boxSize - $diam, $margin + $boxSize - $diam, $diam, $diam, 0, 90)
-  $path.AddArc($margin, $margin + $boxSize - $diam, $diam, $diam, 90, 90)
-  $path.CloseFigure()
-
-  $orange = [System.Drawing.Color]::FromArgb(255, 255, 154, 74)
-  $amber = [System.Drawing.Color]::FromArgb(255, 255, 195, 92)
-  $gradRect = New-Object System.Drawing.RectangleF(0, 0, [float]$size, [float]$size)
-  $gradBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($gradRect, $orange, $amber, 45.0)
-  $g.FillPath($gradBrush, $path)
-
-  $mark = [System.Drawing.Color]::FromArgb(255, 36, 18, 3)
-  $penW = [float][Math]::Max(1.5, $size * 0.065)
-  $crossPen = New-Object System.Drawing.Pen($mark, $penW)
-  $crossPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $crossPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-
-  $ringPad = [float]($size * 0.25)
-  $ringSize = [float]($size - (2 * $ringPad))
-  $g.DrawEllipse($crossPen, $ringPad, $ringPad, $ringSize, $ringSize)
-
-  $mid = [float]($size / 2.0)
-  $g.DrawLine($crossPen, $mid, [float]($size * 0.19), $mid, [float]($size * 0.33))
-  $g.DrawLine($crossPen, $mid, [float]($size * 0.67), $mid, [float]($size * 0.81))
-  $g.DrawLine($crossPen, [float]($size * 0.19), $mid, [float]($size * 0.33), $mid)
-  $g.DrawLine($crossPen, [float]($size * 0.67), $mid, [float]($size * 0.81), $mid)
-
-  $path.Dispose()
-  $gradBrush.Dispose()
-  $crossPen.Dispose()
+  $orange.Dispose()
+  $mark.Dispose()
   $g.Dispose()
   return $bmp
 }

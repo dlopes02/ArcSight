@@ -30,7 +30,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    let message = `Erro HTTP ${response.status}`;
+    let message = `HTTP ${response.status}`;
     try {
       const data = (await response.json()) as { error?: string };
       if (data.error) message = data.error;

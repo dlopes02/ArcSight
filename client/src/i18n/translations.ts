@@ -12,7 +12,6 @@ export interface Translations {
     viplab: string;
     profiles: string;
     ambientOn: string;
-    ambientOff: string;
     ambientEnableTitle: string;
     ambientDisableTitle: string;
     ambientVolumeLabel: string;
@@ -25,7 +24,6 @@ export interface Translations {
     loadingEngine: string;
     initErrorFallback: string;
     invalidSensDpi: string;
-    convertErrorFallback: string;
     loadingWebgl: string;
     footerText: string;
   };
@@ -33,12 +31,8 @@ export interface Translations {
   crosshairPresets: Record<string, string>;
   converter: {
     proSectionAria: string;
-    proEyebrow: string;
     proTitle: string;
-    proTag: string;
-    sensLabel: string;
     converterSectionAria: string;
-    setupEyebrow: string;
     setupTitle: string;
     swapAria: string;
     swapTitle: string;
@@ -76,7 +70,6 @@ export interface Translations {
     saveSuccess: string;
     saveErrorFallback: string;
     psaAria: string;
-    psaEyebrow: string;
     psaTitle: string;
     psaStart: string;
     psaRestart: string;
@@ -133,12 +126,6 @@ export interface Translations {
     readyEyebrow: string;
     pausedTitle: string;
     readyTitle: (modeLabel: string) => string;
-    trackingDesc: string;
-    reflexDesc: string;
-    defaultDesc: string;
-    resumeNow: string;
-    lockAndStart: string;
-    fullscreenAndStart: string;
     ptsSuffix: string;
     summaryAccuracy: string;
     summaryReaction: string;
@@ -171,10 +158,8 @@ export interface Translations {
     playAgain: string;
     exitFsBtn: string;
     sidebarAria: string;
-    weaponEyebrow: string;
     weaponTitle: string;
     weaponGroupAria: string;
-    crosshairEyebrow: string;
     crosshairTitle: string;
     crosshairColor: string;
     colorAria: (hex: string) => string;
@@ -187,13 +172,10 @@ export interface Translations {
   };
   viplab: {
     sectionAria: string;
-    monitorEyebrow: string;
     monitorTitle: string;
     measuring: string;
     monitorTipLow: string;
     monitorTipOk: string;
-    hardwareTag: string;
-    reflexEyebrow: string;
     reflexTitle: string;
     clearBtn: string;
     reflexIdleTitle: string;
@@ -227,7 +209,6 @@ export interface Translations {
       silver: string;
       bronze: string;
     };
-    pollingEyebrow: string;
     pollingTitle: string;
     resetBtn: string;
     pollingRegionAria: string;
@@ -242,13 +223,11 @@ export interface Translations {
   };
   profiles: {
     sectionAria: string;
-    savedEyebrow: string;
     savedTitle: string;
     loadingProfiles: string;
     emptyProfiles: string;
     loadBtn: string;
     deleteAria: (name: string) => string;
-    leaderboardEyebrow: string;
     leaderboardTitle: string;
     loadingLeaderboard: string;
     emptyLeaderboard: string;
@@ -274,85 +253,85 @@ export interface Translations {
 export const translations: Record<Language, Translations> = {
   pt: {
     meta: {
-      title: 'ArcSight — Conversor de Sensibilidade FPS & Arena 3D'
+      title: 'ArcSight — Conversor de sensibilidade FPS e arena 3D'
     },
     nav: {
       ariaLabel: 'Navegação principal',
-      hub: 'Hub',
+      hub: 'Início',
       converter: 'Conversor',
       arena: 'Arena 3D',
-      viplab: 'Hardware Lab',
-      profiles: 'Analytics & Ranks',
-      ambientOn: 'Ambiente: ON',
-      ambientOff: 'Ambiente: OFF',
+      viplab: 'Hardware',
+      profiles: 'Estatísticas',
+      ambientOn: 'Ambiente: ligado',
       ambientEnableTitle: 'Ativar som ambiente de fundo',
       ambientDisableTitle: 'Desativar som ambiente de fundo',
       ambientVolumeLabel: 'Volume da música ambiente',
       languageLabel: 'Idioma da aplicação'
     },
     brand: {
-      subtitle: 'PRO ESPORTS SENSITIVITY & 3D AIM SUITE'
+      subtitle: 'Conversor de sensibilidade e treino de mira'
     },
     app: {
-      loadingEngine: 'Carregando engine VIP do ArcSight...',
-      initErrorFallback: 'Não foi possível inicializar o motor do ArcSight.',
-      invalidSensDpi: 'Informe uma sensibilidade positiva e DPI entre 100 e 32000.',
-      convertErrorFallback: 'Erro ao converter sensibilidade.',
-      loadingWebgl: 'Inicializando motor WebGL 3D...',
-      footerText: 'ArcSight VIP Edition · Precisão 1:1 via Three.js + Pointer Lock API + Web Audio'
+      loadingEngine: 'A carregar o ArcSight...',
+      initErrorFallback: 'Não foi possível iniciar o ArcSight.',
+      invalidSensDpi: 'Indica uma sensibilidade positiva e um DPI entre 100 e 32000.',
+      loadingWebgl: 'A iniciar o motor 3D...',
+      footerText: 'Feito com Three.js, Pointer Lock API e Web Audio.'
     },
     gamesNotes: {
-      valorant: 'FOV horizontal travado em 103° (16:9).',
-      cs2: 'Baseado em m_yaw 0.022 padrão da engine Source 2.',
-      apex: 'Mesmo fator de yaw (0.022) do CS2, com FOV ajustável até 110°.',
+      valorant: 'FOV horizontal fixo em 103° (16:9).',
+      cs2: 'Usa o m_yaw padrão do Source 2 (0.022).',
+      apex: 'O mesmo fator de yaw (0.022) do CS2, com FOV ajustável até 110°.',
       overwatch2: 'Escala de sensibilidade mais alta; yaw padrão de 0.0066°.',
-      fortnite: 'Valor em porcentagem (%) do slider X/Y no menu do jogo.',
+      fortnite: 'Valor em percentagem (%) do slider X/Y no menu do jogo.',
       cod: 'Escala unificada (MW2/MW3/BO6/Warzone) com yaw de 0.0066°.',
-      r6: 'Multiplicador padrão 0.02 (equivale a ~0.00573° por unidade).'
+      r6: 'Multiplicador padrão 0.02 (cerca de 0.00573° por unidade).',
+      aimlabs: 'Escala própria do Aimlabs (yaw 0.05°, FOV padrão de 103°).',
+      kovaaks: 'Escala padrão Quake/Source (m_yaw 0.022).',
+      marvelrivals: 'Escala Unreal/Overwatch (yaw 0.0066°).',
+      thefinals: 'Slider de 1 a 100 do jogo (cerca de 0.00101° por unidade).',
+      pubg: 'Escala geral do PUBG (yaw aproximado de 0.002°).',
+      quake: 'Escala padrão Quake (m_yaw 0.022).'
     },
     crosshairPresets: {
-      'val-pro': 'Cyan Pro',
-      'one-tap-dot': 'Ponto Headshot',
-      'cs2-green': 'CS2 Clássica',
-      't-cross': 'T-Style'
+      'val-pro': 'Ciano',
+      'one-tap-dot': 'Ponto',
+      'cs2-green': 'CS2 clássica',
+      't-cross': 'Em T'
     },
     converter: {
-      proSectionAria: 'Setups de Pro Players',
-      proEyebrow: 'PRESETS VIP · PRO PLAYERS OFICIAIS',
-      proTitle: 'Testar Setup & Mira de Pros com 1 Clique',
-      proTag: 'PRO EDITION',
-      sensLabel: 'Sens',
-      converterSectionAria: 'Conversor de Sensibilidade FPS',
-      setupEyebrow: 'CONFIGURAÇÃO DE ORIGEM & DESTINO',
-      setupTitle: 'Sincronizar Sensibilidade',
+      proSectionAria: 'Setups de jogadores profissionais',
+      proTitle: 'Setups de jogadores profissionais',
+      converterSectionAria: 'Conversor de sensibilidade FPS',
+      setupTitle: 'Os teus dados',
       swapAria: 'Inverter jogo de origem e destino',
       swapTitle: 'Inverter jogos',
       swapBtn: 'Inverter',
-      sourceGame: 'Jogo de Origem',
-      targetGame: 'Jogo de Destino',
-      currentSens: 'Sensibilidade Atual',
+      sourceGame: 'Jogo de origem',
+      targetGame: 'Jogo de destino',
+      currentSens: 'Sensibilidade atual',
       originFallback: 'Origem',
-      arenaFov: 'FOV da Arena 3D',
-      sourceDpi: 'DPI Origem',
-      targetDpi: 'DPI Destino',
-      convertedEyebrow: 'SENSIBILIDADE CONVERTIDA',
+      arenaFov: 'FOV da arena 3D',
+      sourceDpi: 'DPI de origem',
+      targetDpi: 'DPI de destino',
+      convertedEyebrow: 'Sensibilidade convertida',
       targetFallback: 'Destino',
       tiers: {
         low: {
-          label: 'Low Sens (Precisão)',
-          desc: 'Ideal para controle fino e micro-ajustes com braço.'
+          label: 'Sens baixa',
+          desc: 'Boa para controlo fino e ajustes com o braço.'
         },
         medium: {
-          label: 'Medium Sens (Híbrido)',
+          label: 'Sens média',
           desc: 'Equilíbrio entre flicks rápidos e estabilidade.'
         },
         high: {
-          label: 'High Sens (Ágil)',
-          desc: 'Movimentação rápida de pulso para jogos frenéticos.'
+          label: 'Sens alta',
+          desc: 'Movimentos rápidos de pulso, para jogos mais acelerados.'
         },
         'ultra-high': {
-          label: 'Ultra-High Sens',
-          desc: 'Giro 360° extremamente curto; exige pulso firme.'
+          label: 'Sens muito alta',
+          desc: 'Volta de 360° muito curta. Exige pulso firme.'
         }
       },
       copied: 'Copiado!',
@@ -361,209 +340,192 @@ export const translations: Record<Language, Translations> = {
       inPer360: 'pol/360°',
       edpiLabel: 'eDPI',
       sourcePrefix: 'Origem',
-      adsLabel: 'ADS / Sniper 1:1',
-      cmZoomed: 'cm em Zoom',
-      mousepadScale: 'Escala no Mousepad (cm/360°)',
-      tickFast: '10cm (Rápida)',
-      tickMedium: '35cm (Média)',
-      tickSlow: '70cm+ (Lenta)',
-      launchArena: 'Testar esta Sensibilidade na Arena 3D',
-      profilePlaceholder: 'Nome do perfil (ex: Meu Setup CS2 800 DPI)',
-      profileAria: 'Nome do perfil para salvar',
-      saving: 'Salvando...',
-      save: 'Salvar',
-      saveSuccess: 'Perfil salvo com sucesso!',
-      saveErrorFallback: 'Erro ao salvar perfil',
-      psaAria: 'Assistente PSA Descobridor de Sensibilidade',
-      psaEyebrow: 'MÉTODO PSA · CALIBRAÇÃO MUSCULAR VIP',
-      psaTitle: 'Não sabes qual é a tua sensibilidade ideal? Descobre em 6 passos',
-      psaStart: 'Iniciar Calibração PSA',
+      adsLabel: 'ADS / sniper 1:1',
+      cmZoomed: 'cm com zoom',
+      mousepadScale: 'Distância no tapete (cm/360°)',
+      tickFast: '10 cm (rápida)',
+      tickMedium: '35 cm (média)',
+      tickSlow: '70 cm+ (lenta)',
+      launchArena: 'Testar esta sensibilidade na arena',
+      profilePlaceholder: 'Nome do perfil (ex.: CS2 800 DPI)',
+      profileAria: 'Nome do perfil a guardar',
+      saving: 'A guardar...',
+      save: 'Guardar',
+      saveSuccess: 'Perfil guardado.',
+      saveErrorFallback: 'Erro ao guardar o perfil',
+      psaAria: 'Assistente PSA para encontrar a sensibilidade',
+      psaTitle: 'Encontrar a sensibilidade ideal em 6 passos',
+      psaStart: 'Começar método PSA',
       psaRestart: 'Recomeçar',
       psaStepOf: (step, total, gameName) =>
-        `Passo ${step} de ${total} (${gameName}): Testa as duas opções na Arena 3D e escolhe a que sentires mais natural nos flicks!`,
-      psaOptionA: 'OPÇÃO A · MAIS CONTROLADA (BAIXA)',
-      psaOptionB: 'OPÇÃO B · MAIS RÁPIDA (ALTA)',
-      psaTest3d: 'Testar 3D',
-      psaPrefer: 'Prefiro Esta',
-      psaDoneEyebrow: 'CALIBRAÇÃO CONCLUÍDA!',
-      psaDoneTitle: (gameName) => `A tua sensibilidade natural ideal em ${gameName} é`,
-      psaTrainNow: (val) => `Treinar Agora com ${val} na Arena 3D`
+        `Passo ${step} de ${total} (${gameName}): Testa as duas opções na arena e escolhe a que te parecer mais natural nos flicks.`,
+      psaOptionA: 'Opção A, mais controlada',
+      psaOptionB: 'Opção B, mais rápida',
+      psaTest3d: 'Testar na arena',
+      psaPrefer: 'Prefiro esta',
+      psaDoneEyebrow: 'Calibração concluída',
+      psaDoneTitle: (gameName) => `A tua sensibilidade ideal em ${gameName} é`,
+      psaTrainNow: (val) => `Treinar com ${val} na arena`
     },
     arena: {
-      sectionAria: 'Simulador 3D FPS ArcSight',
+      sectionAria: 'Arena de treino 3D',
       modesAria: 'Modos de treino 3D',
       modes: {
-        gridshot: { label: 'Gridshot', desc: 'Flicking rápido 3 alvos' },
-        sixshot: { label: 'Sixshot', desc: '6 alvos micro precisão' },
-        micro: { label: 'Micro-Adjust', desc: 'Precisão longa distância' },
-        reflex: { label: 'Reflex Pro', desc: 'One-tap antes de sumir' },
-        tracking: { label: 'Tracking', desc: 'Rastreamento contínuo' },
-        strafetrack: { label: 'Strafe Track', desc: 'ADAD reativo realista' },
-        switching: { label: 'Switching', desc: 'Troca de alvo com HP' },
-        peekhold: { label: 'Peek Hold', desc: 'Segurar ângulo & Headshot' },
-        counterstrafe: { label: 'Counter-Strafe', desc: 'A/D + parar para atirar' }
+        gridshot: { label: 'Gridshot', desc: 'Flicks rápidos, 3 alvos' },
+        sixshot: { label: 'Sixshot', desc: '6 alvos pequenos' },
+        micro: { label: 'Micro-Adjust', desc: 'Precisão a longa distância' },
+        reflex: { label: 'Reflex Pro', desc: 'Acerta antes de desaparecer' },
+        tracking: { label: 'Tracking', desc: 'Seguir o alvo' },
+        strafetrack: { label: 'Strafe Track', desc: 'Alvo que muda de direção' },
+        switching: { label: 'Switching', desc: 'Troca de alvos com vida' },
+        peekhold: { label: 'Peek Hold', desc: 'Segurar ângulo e headshot' },
+        counterstrafe: { label: 'Counter-Strafe', desc: 'Parar com A/D e disparar' }
       },
       weapons: {
-        silenced: { label: 'Phantom / M4A1-S', sub: 'Rifle silenciada' },
-        rifle: { label: 'Vandal / AK-47', sub: 'Rifle de assalto' },
+        silenced: { label: 'Phantom / M4A1-S', sub: 'Silenciada' },
+        rifle: { label: 'Vandal / AK-47', sub: 'Automática' },
         heavy: { label: 'Sheriff / DEAGLE', sub: 'Calibre pesado' }
       },
       targetSizes: {
-        small: 'Pro (1.2x pts)',
-        normal: 'Padrão',
-        large: 'Warmup'
+        small: 'Pequenos (1.2x pts)',
+        normal: 'Normais',
+        large: 'Grandes'
       },
       themes: {
-        default: 'Default',
-        cyber: 'Cyber Neon',
-        tactical: 'Valorant Range',
-        crimson: 'Crimson Red'
+        default: 'Padrão',
+        cyber: 'Néon',
+        tactical: 'Campo de tiro',
+        crimson: 'Carmesim'
       },
-      enterFullscreen: 'Entrar em tela cheia',
-      exitFullscreen: 'Sair da tela cheia',
+      enterFullscreen: 'Entrar em ecrã inteiro',
+      exitFullscreen: 'Sair do ecrã inteiro',
       fullscreenTitle: 'Atalho: tecla F',
-      fullscreenBtn: 'Tela Cheia (F)',
+      fullscreenBtn: 'Ecrã inteiro (F)',
       muteSfx: 'Desativar sons de arma',
       unmuteSfx: 'Ativar sons de arma',
-      sfxTitle: 'Sons de disparo e impacto (SFX)',
-      resetAria: 'Reiniciar rodada',
-      resetBtn: 'Reset',
-      timeLabel: 'TEMPO:',
-      targetsLabel: 'ALVOS:',
-      mapLabel: 'MAPA 3D:',
-      touchWarningBefore: 'A Arena 3D usa',
+      sfxTitle: 'Sons de disparo e impacto',
+      resetAria: 'Reiniciar ronda',
+      resetBtn: 'Reiniciar',
+      timeLabel: 'Tempo',
+      targetsLabel: 'Alvos',
+      mapLabel: 'Mapa',
+      touchWarningBefore: 'A arena 3D usa',
       touchWarningAfter:
-        'e foi projetada para rato em desktop. No telemóvel, podes usar o Conversor, o Teste de Reflexo e o Ranking!',
-      exitFsTitle: 'Sair da Tela Cheia (ESC / F)',
-      enterFsTitle: 'Tela Cheia (F)',
-      hudScore: 'SCORE',
+        'e foi feita para rato, no computador. No telemóvel podes usar o conversor, o teste de reflexo e o ranking.',
+      exitFsTitle: 'Sair do ecrã inteiro (ESC / F)',
+      enterFsTitle: 'Ecrã inteiro (F)',
+      hudScore: 'PONTOS',
       hudTime: 'TEMPO',
       hudAccuracy: 'PRECISÃO',
       hudReaction: 'REAÇÃO',
-      hudStreak: 'STREAK',
+      hudStreak: 'SÉRIE',
       hudSens: 'Sens',
       pausedEyebrow: 'SESSÃO PAUSADA (ESC)',
-      readyEyebrow: 'ARENA 3D VIP PRONTA',
-      pausedTitle: 'Clique para retomar a mira',
+      readyEyebrow: 'ARENA 3D PRONTA',
+      pausedTitle: 'Clica para retomar a mira',
       readyTitle: (modeLabel) => `Treino ${modeLabel}`,
-      trackingDesc: 'Mantém a mira sobre a esfera em movimento. Pressiona F para Tela Cheia.',
-      reflexDesc:
-        'Modo VIP One-Tap: acerta o alvo antes de desaparecer (1.15s) para manter o Combo Streak!',
-      defaultDesc:
-        'Atira nos alvos o mais rápido possível. Pressiona ESC para pausar ou F para Tela Cheia.',
-      resumeNow: 'Retomar Agora',
-      lockAndStart: 'Travar Mouse & Iniciar',
-      fullscreenAndStart: 'Tela Cheia & Iniciar',
       ptsSuffix: 'pts',
       summaryAccuracy: 'Precisão',
       summaryReaction: 'Reação',
-      summaryMaxStreak: 'Max Streak',
+      summaryMaxStreak: 'Melhor série',
       summaryPace: 'Ritmo',
-      discordCopied: 'Copiado! Faz Ctrl+V no Discord!',
-      discordShare: 'Copiar Cartão de Placar para o Discord',
+      discordCopied: 'Copiado. Cola no Discord com Ctrl+V.',
+      discordShare: 'Copiar resultado para o Discord',
       discordText: (p) =>
         [
-          `🎯 **ARCSIGHT VIP — [${p.tier} ${p.title}]**`,
-          `🕹️ Modo: **${p.mode}** (${p.durationSec}s) | Score: **${p.score} pts**`,
-          `🔥 Precisão: **${p.accuracy}%** | Reação: **${p.reaction}** | Streak: **${p.bestStreak}x** (${p.kps} alvos/s)`,
+          `🎯 **ARCSIGHT — [${p.tier} ${p.title}]**`,
+          `🕹️ Modo: **${p.mode}** (${p.durationSec}s) | Pontuação: **${p.score} pts**`,
+          `🔥 Precisão: **${p.accuracy}%** | Reação: **${p.reaction}** | Série: **${p.bestStreak}x** (${p.kps} alvos/s)`,
           `⚙️ Setup: **${p.gameShort}** · Sens **${p.targetSens}** (${p.targetDpi} DPI · ${p.cmPer360} cm/360°)`,
           `🔗 Tenta bater o meu recorde: ${p.shareUrl}`
         ].join('\n'),
-      nickPlaceholder: 'Teu nick gamer',
-      nickAria: 'Teu nick para o ranking',
-      savingScore: 'Salvando...',
-      saveTop10: 'Salvar Top 10',
-      scoreSaved: 'Pontuação gravada no Ranking!',
-      saveScoreError: 'Falha ao salvar pontuação',
-      playAgain: 'Jogar Novamente',
-      exitFsBtn: 'Sair da Tela Cheia',
-      sidebarAria: 'Armamento e Estúdio de Mira VIP',
-      weaponEyebrow: 'ÁUDIO BALÍSTICO',
-      weaponTitle: 'Som da Arma',
+      nickPlaceholder: 'O teu nick',
+      nickAria: 'O teu nick para o ranking',
+      savingScore: 'A guardar...',
+      saveTop10: 'Guardar no Top 10',
+      scoreSaved: 'Pontuação guardada no ranking.',
+      saveScoreError: 'Não foi possível guardar a pontuação.',
+      playAgain: 'Jogar outra vez',
+      exitFsBtn: 'Sair do ecrã inteiro',
+      sidebarAria: 'Som, alvos e mira',
+      weaponTitle: 'Som da arma',
       weaponGroupAria: 'Escolher som de arma',
-      crosshairEyebrow: 'HUD TÁTICO VIP',
-      crosshairTitle: 'Estúdio de Mira',
-      crosshairColor: 'Cor da Mira',
+      crosshairTitle: 'Mira',
+      crosshairColor: 'Cor da mira',
       colorAria: (hex) => `Cor ${hex}`,
       sizeLabel: (px) => `Tamanho (${px}px)`,
       thicknessLabel: (px) => `Espessura (${px}px)`,
-      gapLabel: (px) => `Espaçamento / Gap (${px}px)`,
+      gapLabel: (px) => `Espaçamento (${px}px)`,
       dotLabel: 'Ponto central',
-      outlineLabel: 'Contorno preto (Outline)',
-      tStyleLabel: 'Mira em T (T-Style)'
+      outlineLabel: 'Contorno preto',
+      tStyleLabel: 'Mira em T'
     },
     viplab: {
-      sectionAria: 'Laboratório VIP de Hardware e Reflexo',
-      monitorEyebrow: 'DIAGNÓSTICO DE ECRÃ EM TEMPO REAL',
-      monitorTitle: 'Taxa Atual do Monitor:',
+      sectionAria: 'Testes de hardware e reflexo',
+      monitorTitle: 'Taxa do monitor:',
       measuring: 'A medir...',
       monitorTipLow:
-        'Dica Pro: O teu navegador está a correr a ~60Hz. Se tens monitor 144Hz/240Hz, verifica as Definições Avançadas de Ecrã do Windows!',
+        'O browser está a correr a cerca de 60 Hz. Se o teu monitor é de 144 ou 240 Hz, confirma as definições avançadas de ecrã do Windows.',
       monitorTipOk:
-        'Excelente! Taxa de atualização fluida ativa para baixa latência na Arena 3D.',
-      hardwareTag: 'HARDWARE LAB',
-      reflexEyebrow: 'TEMPO DE REAÇÃO COGNITIVA (MS)',
-      reflexTitle: 'Teste de Reflexo Puro',
+        'A taxa de atualização está boa para treinar na arena.',
+      reflexTitle: 'Teste de reflexo',
       clearBtn: 'Limpar',
-      reflexIdleTitle: 'Clica para Iniciar Teste de Reflexo',
-      reflexIdleSub: 'Assim que a caixa ficar VERDE, clica o mais rápido possível!',
-      reflexWaitTitle: 'AGUARDA O VERDE...',
-      reflexWaitSub: 'Não cliques ainda!',
-      reflexReadyTitle: 'CLICA AGORA!',
-      reflexReadySub: 'DISPARA!',
-      reflexTooSoonTitle: 'Disparaste cedo demais!',
-      reflexTooSoonSub: 'Clica para tentar novamente.',
+      reflexIdleTitle: 'Clica para começar',
+      reflexIdleSub: 'Quando a caixa ficar verde, clica o mais rápido possível.',
+      reflexWaitTitle: 'Espera pelo verde...',
+      reflexWaitSub: 'Ainda não cliques.',
+      reflexReadyTitle: 'Clica agora!',
+      reflexReadySub: 'Já!',
+      reflexTooSoonTitle: 'Cedo demais',
+      reflexTooSoonSub: 'Clica para tentar outra vez.',
       reflexAttemptSub: (count) => `Clica para fazer mais uma tentativa (${count}/5)`,
-      bestPb: 'Melhor (PB)',
+      bestPb: 'Melhor',
       average: 'Média',
       attempts: 'Tentativas',
-      discordCopied: 'Copiado! Faz Ctrl+V no Discord!',
-      discordChallenge: 'Desafiar Malta no Discord com este Reflexo',
+      discordCopied: 'Copiado. Cola no Discord com Ctrl+V.',
+      discordChallenge: 'Copiar resultado para o Discord',
       discordText: (p) =>
         [
-          `⚡ **ARCSIGHT VIP — TESTE DE REFLEXO**`,
-          `🏆 Tier: **${p.rankLabel}**`,
-          `⏱️ Melhor Reflexo: **${p.bestMs} ms** | Média (${p.count}x): **${p.avgMs} ms**`,
+          `⚡ **ARCSIGHT — TESTE DE REFLEXO**`,
+          `🏆 Nível: **${p.rankLabel}**`,
+          `⏱️ Melhor reflexo: **${p.bestMs} ms** | Média (${p.count}x): **${p.avgMs} ms**`,
           `🖥️ Monitor detetado: **${p.monitorHz} Hz**`,
           `🔗 Consegues reagir mais rápido? ${p.url}`
         ].join('\n'),
       ranks: {
-        challenger: 'CHALLENGER / PRO TIER',
-        diamond: 'DIAMOND / ELITE',
-        emerald: 'EMERALD / AVANÇADO',
-        platinum: 'PLATINUM / COMPETITIVO',
-        gold: 'GOLD / SÓLIDO',
-        silver: 'SILVER / WARMUP',
-        bronze: 'BRONZE / INICIAL'
+        challenger: 'Challenger',
+        diamond: 'Diamond',
+        emerald: 'Emerald',
+        platinum: 'Platinum',
+        gold: 'Gold',
+        silver: 'Silver',
+        bronze: 'Bronze'
       },
-      pollingEyebrow: 'SENSOR USB · POLLING RATE',
-      pollingTitle: 'Scanner de Hz do Rato',
-      resetBtn: 'Reset',
-      pollingRegionAria: 'Zona de leitura de Polling Rate do rato',
-      pollingHint: 'Mexe o rato em círculos contínuos aqui dentro!',
-      peakDetected: 'Pico Detetado',
+      pollingTitle: 'Polling rate do rato',
+      resetBtn: 'Reiniciar',
+      pollingRegionAria: 'Zona de leitura do polling rate do rato',
+      pollingHint: 'Mexe o rato em círculos aqui dentro.',
+      peakDetected: 'Pico',
       usbLatency: 'Latência USB',
-      esportsStatus: 'Status Esports',
-      statusPro: '1000Hz+ Pro',
-      statusGood: '500Hz Bom',
-      statusLow: '125Hz Baixo',
-      statusWaiting: 'Aguardando'
+      esportsStatus: 'Avaliação',
+      statusPro: 'Muito boa (1000 Hz+)',
+      statusGood: 'Boa (500 Hz)',
+      statusLow: 'Baixa (125 Hz)',
+      statusWaiting: 'À espera'
     },
     profiles: {
-      sectionAria: 'Perfis Salvos e Ranking',
-      savedEyebrow: 'PRESETS DE SETUP',
-      savedTitle: 'Perfis Salvos',
-      loadingProfiles: 'Carregando perfis...',
+      sectionAria: 'Perfis guardados e ranking',
+      savedTitle: 'Perfis guardados',
+      loadingProfiles: 'A carregar perfis...',
       emptyProfiles:
-        'Nenhum perfil salvo ainda. Salve uma conversão no Conversor para carregá-la com 1 clique.',
+        'Ainda não tens perfis. Guarda uma conversão no conversor e ela aparece aqui.',
       loadBtn: 'Carregar',
-      deleteAria: (name) => `Excluir perfil ${name}`,
-      leaderboardEyebrow: 'ARENA 3D TOP 10',
-      leaderboardTitle: 'Ranking Competitivo',
-      loadingLeaderboard: 'Carregando ranking...',
-      emptyLeaderboard: 'Nenhuma sessão registrada neste modo ainda.',
+      deleteAria: (name) => `Apagar perfil ${name}`,
+      leaderboardTitle: 'Top 10 da arena',
+      loadingLeaderboard: 'A carregar ranking...',
+      emptyLeaderboard: 'Ainda não há sessões neste modo.',
       colPlayer: 'Jogador',
-      colScore: 'Score',
+      colScore: 'Pontuação',
       colAccuracy: 'Precisão',
       colSetup: 'Setup',
       modeLabels: {
@@ -585,53 +547,53 @@ export const translations: Record<Language, Translations> = {
     },
     nav: {
       ariaLabel: 'Main navigation',
-      hub: 'Hub',
+      hub: 'Home',
       converter: 'Converter',
       arena: '3D Arena',
-      viplab: 'Hardware Lab',
-      profiles: 'Analytics & Ranks',
+      viplab: 'Hardware',
+      profiles: 'Stats',
       ambientOn: 'Ambient: ON',
-      ambientOff: 'Ambient: OFF',
       ambientEnableTitle: 'Enable background ambient audio',
       ambientDisableTitle: 'Disable background ambient audio',
       ambientVolumeLabel: 'Ambient music volume',
       languageLabel: 'Application language'
     },
     brand: {
-      subtitle: 'PRO ESPORTS SENSITIVITY & 3D AIM SUITE'
+      subtitle: 'Sensitivity converter and aim trainer'
     },
     app: {
-      loadingEngine: 'Loading ArcSight VIP engine...',
-      initErrorFallback: 'Could not initialize the ArcSight engine.',
+      loadingEngine: 'Loading ArcSight...',
+      initErrorFallback: 'Could not start ArcSight.',
       invalidSensDpi: 'Enter a positive sensitivity and DPI between 100 and 32000.',
-      convertErrorFallback: 'Failed to convert sensitivity.',
-      loadingWebgl: 'Initializing 3D WebGL engine...',
-      footerText: 'ArcSight VIP Edition · 1:1 Precision via Three.js + Pointer Lock API + Web Audio'
+      loadingWebgl: 'Starting the 3D engine...',
+      footerText: 'Built with Three.js, Pointer Lock API and Web Audio.'
     },
     gamesNotes: {
       valorant: 'Horizontal FOV locked at 103° (16:9).',
-      cs2: 'Based on default Source 2 engine m_yaw 0.022.',
+      cs2: 'Uses the default Source 2 m_yaw (0.022).',
       apex: 'Same yaw factor (0.022) as CS2, with adjustable FOV up to 110°.',
       overwatch2: 'Higher sensitivity scale; default yaw of 0.0066°.',
       fortnite: 'Percentage (%) value from the in-game X/Y slider.',
       cod: 'Unified scale (MW2/MW3/BO6/Warzone) with 0.0066° yaw.',
-      r6: 'Default 0.02 multiplier (~0.00573° per unit).'
+      r6: 'Default 0.02 multiplier (about 0.00573° per unit).',
+      aimlabs: 'Native Aimlabs scale (yaw 0.05°, default FOV of 103°).',
+      kovaaks: 'Default Quake/Source scale (m_yaw 0.022).',
+      marvelrivals: 'Unreal/Overwatch scale (yaw 0.0066°).',
+      thefinals: 'In-game 1 to 100 slider (about 0.00101° per unit).',
+      pubg: 'General PUBG scale (approximate yaw of 0.002°).',
+      quake: 'Default Quake scale (m_yaw 0.022).'
     },
     crosshairPresets: {
-      'val-pro': 'Cyan Pro',
-      'one-tap-dot': 'Headshot Dot',
+      'val-pro': 'Cyan',
+      'one-tap-dot': 'Dot',
       'cs2-green': 'CS2 Classic',
       't-cross': 'T-Style'
     },
     converter: {
       proSectionAria: 'Pro Player Setups',
-      proEyebrow: 'VIP PRESETS · OFFICIAL PRO PLAYERS',
-      proTitle: 'Test Pro Setups & Crosshairs in 1 Click',
-      proTag: 'PRO EDITION',
-      sensLabel: 'Sens',
+      proTitle: 'Pro Player Setups',
       converterSectionAria: 'FPS Sensitivity Converter',
-      setupEyebrow: 'SOURCE & TARGET CONFIGURATION',
-      setupTitle: 'Sync Sensitivity',
+      setupTitle: 'Your Settings',
       swapAria: 'Swap source and target games',
       swapTitle: 'Swap games',
       swapBtn: 'Swap',
@@ -642,23 +604,23 @@ export const translations: Record<Language, Translations> = {
       arenaFov: '3D Arena FOV',
       sourceDpi: 'Source DPI',
       targetDpi: 'Target DPI',
-      convertedEyebrow: 'CONVERTED SENSITIVITY',
+      convertedEyebrow: 'Converted Sensitivity',
       targetFallback: 'Target',
       tiers: {
         low: {
-          label: 'Low Sens (Precision)',
-          desc: 'Ideal for fine control and arm micro-adjustments.'
+          label: 'Low Sens',
+          desc: 'Good for fine control and arm adjustments.'
         },
         medium: {
-          label: 'Medium Sens (Hybrid)',
+          label: 'Medium Sens',
           desc: 'Balanced between fast flicks and stability.'
         },
         high: {
-          label: 'High Sens (Agile)',
-          desc: 'Fast wrist movement for fast-paced shooters.'
+          label: 'High Sens',
+          desc: 'Quick wrist movement for fast-paced shooters.'
         },
         'ultra-high': {
-          label: 'Ultra-High Sens',
+          label: 'Very High Sens',
           desc: 'Extremely short 360° turn; requires a steady wrist.'
         }
       },
@@ -671,60 +633,59 @@ export const translations: Record<Language, Translations> = {
       adsLabel: 'ADS / Sniper 1:1',
       cmZoomed: 'cm Zoomed',
       mousepadScale: 'Mousepad Scale (cm/360°)',
-      tickFast: '10cm (Fast)',
-      tickMedium: '35cm (Medium)',
-      tickSlow: '70cm+ (Slow)',
-      launchArena: 'Test This Sensitivity in 3D Arena',
-      profilePlaceholder: 'Profile name (e.g. My CS2 800 DPI Setup)',
+      tickFast: '10 cm (Fast)',
+      tickMedium: '35 cm (Medium)',
+      tickSlow: '70 cm+ (Slow)',
+      launchArena: 'Test This Sensitivity in the Arena',
+      profilePlaceholder: 'Profile name (e.g. CS2 800 DPI)',
       profileAria: 'Profile name to save',
       saving: 'Saving...',
       save: 'Save',
-      saveSuccess: 'Profile saved successfully!',
-      saveErrorFallback: 'Failed to save profile',
-      psaAria: 'PSA Sensitivity Finder Assistant',
-      psaEyebrow: 'PSA METHOD · VIP MUSCLE CALIBRATION',
-      psaTitle: "Don't know your ideal sensitivity? Find it in 6 steps",
-      psaStart: 'Start PSA Calibration',
+      saveSuccess: 'Profile saved.',
+      saveErrorFallback: 'Could not save the profile',
+      psaAria: 'PSA sensitivity finder',
+      psaTitle: 'Find Your Ideal Sensitivity in 6 Steps',
+      psaStart: 'Start PSA Method',
       psaRestart: 'Restart',
       psaStepOf: (step, total, gameName) =>
-        `Step ${step} of ${total} (${gameName}): Test both options in the 3D Arena and pick whichever feels most natural on flicks!`,
-      psaOptionA: 'OPTION A · MORE CONTROLLED (LOW)',
-      psaOptionB: 'OPTION B · FASTER (HIGH)',
-      psaTest3d: 'Test 3D',
-      psaPrefer: 'Prefer This',
-      psaDoneEyebrow: 'CALIBRATION COMPLETE!',
-      psaDoneTitle: (gameName) => `Your ideal natural sensitivity in ${gameName} is`,
-      psaTrainNow: (val) => `Train Now with ${val} in 3D Arena`
+        `Step ${step} of ${total} (${gameName}): Test both options in the arena and pick the one that feels more natural on flicks.`,
+      psaOptionA: 'Option A, More Controlled',
+      psaOptionB: 'Option B, Faster',
+      psaTest3d: 'Test in Arena',
+      psaPrefer: 'I Prefer This',
+      psaDoneEyebrow: 'Calibration Complete',
+      psaDoneTitle: (gameName) => `Your ideal sensitivity in ${gameName} is`,
+      psaTrainNow: (val) => `Train with ${val} in the Arena`
     },
     arena: {
-      sectionAria: 'ArcSight 3D FPS Simulator',
+      sectionAria: '3D training arena',
       modesAria: '3D training modes',
       modes: {
-        gridshot: { label: 'Gridshot', desc: 'Fast 3-target flicking' },
-        sixshot: { label: 'Sixshot', desc: '6 micro precision targets' },
+        gridshot: { label: 'Gridshot', desc: 'Fast flicks, 3 targets' },
+        sixshot: { label: 'Sixshot', desc: '6 small targets' },
         micro: { label: 'Micro-Adjust', desc: 'Long-range precision' },
-        reflex: { label: 'Reflex Pro', desc: 'One-tap before vanish' },
-        tracking: { label: 'Tracking', desc: 'Continuous tracking' },
-        strafetrack: { label: 'Strafe Track', desc: 'Reactive ADAD strafing' },
-        switching: { label: 'Switching', desc: 'Multi-target HP switch' },
-        peekhold: { label: 'Peek Hold', desc: 'Angle hold & headshot' },
-        counterstrafe: { label: 'Counter-Strafe', desc: 'A/D stop-and-shoot' }
+        reflex: { label: 'Reflex Pro', desc: 'Hit it before it vanishes' },
+        tracking: { label: 'Tracking', desc: 'Follow the target' },
+        strafetrack: { label: 'Strafe Track', desc: 'Target that changes direction' },
+        switching: { label: 'Switching', desc: 'Switch between targets with HP' },
+        peekhold: { label: 'Peek Hold', desc: 'Hold angles and headshots' },
+        counterstrafe: { label: 'Counter-Strafe', desc: 'Stop with A/D and shoot' }
       },
       weapons: {
-        silenced: { label: 'Phantom / M4A1-S', sub: 'Silenced rifle' },
-        rifle: { label: 'Vandal / AK-47', sub: 'Assault rifle' },
+        silenced: { label: 'Phantom / M4A1-S', sub: 'Silenced' },
+        rifle: { label: 'Vandal / AK-47', sub: 'Automatic' },
         heavy: { label: 'Sheriff / DEAGLE', sub: 'Heavy caliber' }
       },
       targetSizes: {
-        small: 'Pro (1.2x pts)',
-        normal: 'Standard',
-        large: 'Warmup'
+        small: 'Small (1.2x pts)',
+        normal: 'Normal',
+        large: 'Large'
       },
       themes: {
         default: 'Default',
-        cyber: 'Cyber Neon',
-        tactical: 'Valorant Range',
-        crimson: 'Crimson Red'
+        cyber: 'Neon',
+        tactical: 'Shooting Range',
+        crimson: 'Crimson'
       },
       enterFullscreen: 'Enter fullscreen',
       exitFullscreen: 'Exit fullscreen',
@@ -732,15 +693,15 @@ export const translations: Record<Language, Translations> = {
       fullscreenBtn: 'Fullscreen (F)',
       muteSfx: 'Mute weapon sounds',
       unmuteSfx: 'Unmute weapon sounds',
-      sfxTitle: 'Gunshot & hit sounds (SFX)',
+      sfxTitle: 'Gunshot and hit sounds',
       resetAria: 'Reset round',
       resetBtn: 'Reset',
-      timeLabel: 'TIME:',
-      targetsLabel: 'TARGETS:',
-      mapLabel: '3D MAP:',
-      touchWarningBefore: 'The 3D Arena uses the',
+      timeLabel: 'Time',
+      targetsLabel: 'Targets',
+      mapLabel: 'Map',
+      touchWarningBefore: 'The 3D arena uses the',
       touchWarningAfter:
-        'and is designed for a desktop mouse. On mobile, you can still use the Converter, Reflex Test, and Leaderboard!',
+        'and is made for a mouse on a computer. On mobile you can use the converter, the reflex test and the ranking.',
       exitFsTitle: 'Exit Fullscreen (ESC / F)',
       enterFsTitle: 'Fullscreen (F)',
       hudScore: 'SCORE',
@@ -750,46 +711,36 @@ export const translations: Record<Language, Translations> = {
       hudStreak: 'STREAK',
       hudSens: 'Sens',
       pausedEyebrow: 'SESSION PAUSED (ESC)',
-      readyEyebrow: '3D VIP ARENA READY',
+      readyEyebrow: '3D ARENA READY',
       pausedTitle: 'Click to resume aiming',
       readyTitle: (modeLabel) => `${modeLabel} Training`,
-      trackingDesc: 'Keep your crosshair on the moving sphere. Press F for Fullscreen.',
-      reflexDesc:
-        'VIP One-Tap Mode: hit the target before it vanishes (1.15s) to keep your Combo Streak!',
-      defaultDesc:
-        'Shoot targets as fast as possible. Press ESC to pause or F for Fullscreen.',
-      resumeNow: 'Resume Now',
-      lockAndStart: 'Lock Mouse & Start',
-      fullscreenAndStart: 'Fullscreen & Start',
       ptsSuffix: 'pts',
       summaryAccuracy: 'Accuracy',
       summaryReaction: 'Reaction',
-      summaryMaxStreak: 'Max Streak',
+      summaryMaxStreak: 'Best Streak',
       summaryPace: 'Pace',
-      discordCopied: 'Copied! Press Ctrl+V in Discord!',
-      discordShare: 'Copy Score Card for Discord',
+      discordCopied: 'Copied. Paste it in Discord with Ctrl+V.',
+      discordShare: 'Copy Result for Discord',
       discordText: (p) =>
         [
-          `🎯 **ARCSIGHT VIP — [${p.tier} ${p.title}]**`,
+          `🎯 **ARCSIGHT — [${p.tier} ${p.title}]**`,
           `🕹️ Mode: **${p.mode}** (${p.durationSec}s) | Score: **${p.score} pts**`,
           `🔥 Accuracy: **${p.accuracy}%** | Reaction: **${p.reaction}** | Streak: **${p.bestStreak}x** (${p.kps} targets/s)`,
           `⚙️ Setup: **${p.gameShort}** · Sens **${p.targetSens}** (${p.targetDpi} DPI · ${p.cmPer360} cm/360°)`,
           `🔗 Try to beat my record: ${p.shareUrl}`
         ].join('\n'),
       nickPlaceholder: 'Your gamer tag',
-      nickAria: 'Your nickname for the leaderboard',
+      nickAria: 'Your nickname for the ranking',
       savingScore: 'Saving...',
-      saveTop10: 'Save Top 10',
-      scoreSaved: 'Score saved to Leaderboard!',
-      saveScoreError: 'Failed to save score',
+      saveTop10: 'Save to Top 10',
+      scoreSaved: 'Score saved to the ranking.',
+      saveScoreError: 'Could not save the score.',
       playAgain: 'Play Again',
       exitFsBtn: 'Exit Fullscreen',
-      sidebarAria: 'Weapon Audio & VIP Crosshair Studio',
-      weaponEyebrow: 'BALLISTIC AUDIO',
+      sidebarAria: 'Sound, targets and crosshair',
       weaponTitle: 'Weapon Sound',
       weaponGroupAria: 'Choose weapon sound',
-      crosshairEyebrow: 'VIP TACTICAL HUD',
-      crosshairTitle: 'Crosshair Studio',
+      crosshairTitle: 'Crosshair',
       crosshairColor: 'Crosshair Color',
       colorAria: (hex) => `Color ${hex}`,
       sizeLabel: (px) => `Size (${px}px)`,
@@ -800,75 +751,69 @@ export const translations: Record<Language, Translations> = {
       tStyleLabel: 'T-Style crosshair'
     },
     viplab: {
-      sectionAria: 'VIP Hardware & Reflex Lab',
-      monitorEyebrow: 'REAL-TIME DISPLAY DIAGNOSTICS',
-      monitorTitle: 'Current Monitor Refresh Rate:',
+      sectionAria: 'Hardware and reflex tests',
+      monitorTitle: 'Monitor Refresh Rate:',
       measuring: 'Measuring...',
       monitorTipLow:
-        'Pro Tip: Your browser is running at ~60Hz. If you have a 144Hz/240Hz monitor, check your Windows Advanced Display Settings!',
+        'Your browser is running at about 60 Hz. If you have a 144 or 240 Hz monitor, check the advanced display settings in Windows.',
       monitorTipOk:
-        'Awesome! High refresh rate active for ultra-low latency in the 3D Arena.',
-      hardwareTag: 'HARDWARE LAB',
-      reflexEyebrow: 'COGNITIVE REACTION TIME (MS)',
-      reflexTitle: 'Pure Reflex Test',
+        'Your refresh rate is good for training in the arena.',
+      reflexTitle: 'Reflex Test',
       clearBtn: 'Clear',
-      reflexIdleTitle: 'Click to Start Reflex Test',
-      reflexIdleSub: 'As soon as the box turns GREEN, click as fast as you can!',
-      reflexWaitTitle: 'WAIT FOR GREEN...',
+      reflexIdleTitle: 'Click to Start',
+      reflexIdleSub: 'When the box turns green, click as fast as you can.',
+      reflexWaitTitle: 'Wait for green...',
       reflexWaitSub: "Don't click yet!",
-      reflexReadyTitle: 'CLICK NOW!',
-      reflexReadySub: 'FIRE!',
+      reflexReadyTitle: 'Click now!',
+      reflexReadySub: 'Go!',
       reflexTooSoonTitle: 'Clicked too soon!',
       reflexTooSoonSub: 'Click to try again.',
       reflexAttemptSub: (count) => `Click for another attempt (${count}/5)`,
-      bestPb: 'Best (PB)',
+      bestPb: 'Best',
       average: 'Average',
       attempts: 'Attempts',
-      discordCopied: 'Copied! Press Ctrl+V in Discord!',
-      discordChallenge: 'Challenge Friends on Discord with This Reflex',
+      discordCopied: 'Copied. Paste it in Discord with Ctrl+V.',
+      discordChallenge: 'Copy Result for Discord',
       discordText: (p) =>
         [
-          `⚡ **ARCSIGHT VIP — REFLEX TEST**`,
+          `⚡ **ARCSIGHT — REFLEX TEST**`,
           `🏆 Tier: **${p.rankLabel}**`,
-          `⏱️ Best Reflex: **${p.bestMs} ms** | Average (${p.count}x): **${p.avgMs} ms**`,
+          `⏱️ Best reflex: **${p.bestMs} ms** | Average (${p.count}x): **${p.avgMs} ms**`,
           `🖥️ Detected Monitor: **${p.monitorHz} Hz**`,
           `🔗 Can you react faster? ${p.url}`
         ].join('\n'),
       ranks: {
-        challenger: 'CHALLENGER / PRO TIER',
-        diamond: 'DIAMOND / ELITE',
-        emerald: 'EMERALD / ADVANCED',
-        platinum: 'PLATINUM / COMPETITIVE',
-        gold: 'GOLD / SOLID',
-        silver: 'SILVER / WARMUP',
-        bronze: 'BRONZE / STARTER'
+        challenger: 'Challenger',
+        diamond: 'Diamond',
+        emerald: 'Emerald',
+        platinum: 'Platinum',
+        gold: 'Gold',
+        silver: 'Silver',
+        bronze: 'Bronze'
       },
-      pollingEyebrow: 'USB SENSOR · POLLING RATE',
-      pollingTitle: 'Mouse Hz Scanner',
+      pollingTitle: 'Mouse Polling Rate',
       resetBtn: 'Reset',
-      pollingRegionAria: 'Mouse Polling Rate sensor zone',
-      pollingHint: 'Move your mouse in continuous circles inside here!',
-      peakDetected: 'Peak Detected',
+      pollingRegionAria: 'Mouse polling rate area',
+      pollingHint: 'Move your mouse in circles in here.',
+      peakDetected: 'Peak',
       usbLatency: 'USB Latency',
-      esportsStatus: 'Esports Status',
-      statusPro: '1000Hz+ Pro',
-      statusGood: '500Hz Good',
-      statusLow: '125Hz Low',
+      esportsStatus: 'Rating',
+      statusPro: 'Very good (1000 Hz+)',
+      statusGood: 'Good (500 Hz)',
+      statusLow: 'Low (125 Hz)',
       statusWaiting: 'Waiting'
     },
     profiles: {
       sectionAria: 'Saved Profiles and Ranking',
-      savedEyebrow: 'SETUP PRESETS',
       savedTitle: 'Saved Profiles',
       loadingProfiles: 'Loading profiles...',
       emptyProfiles:
-        'No saved profiles yet. Save a conversion in the Converter to load it in 1 click.',
+        'No profiles yet. Save a conversion in the converter and it will show up here.',
       loadBtn: 'Load',
       deleteAria: (name) => `Delete profile ${name}`,
-      leaderboardEyebrow: '3D ARENA TOP 10',
-      leaderboardTitle: 'Competitive Ranking',
+      leaderboardTitle: 'Arena Top 10',
       loadingLeaderboard: 'Loading ranking...',
-      emptyLeaderboard: 'No sessions recorded in this mode yet.',
+      emptyLeaderboard: 'No sessions in this mode yet.',
       colPlayer: 'Player',
       colScore: 'Score',
       colAccuracy: 'Accuracy',

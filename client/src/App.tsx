@@ -129,13 +129,9 @@ export function App() {
         const list = await fetchGames();
         if (!active) return;
         setGames(list);
-      } catch (err) {
+      } catch {
         if (!active) return;
-        setInitError(
-          err instanceof Error
-            ? err.message
-            : t.app.initErrorFallback
-        );
+        setInitError(t.app.initErrorFallback);
       } finally {
         if (active) setLoadingInit(false);
       }
@@ -168,9 +164,9 @@ export function App() {
           targetDpi
         });
         if (!cancelled) setConversion(result);
-      } catch (err) {
+      } catch {
         if (!cancelled) {
-          setConvertError(err instanceof Error ? err.message : t.app.convertErrorFallback);
+          setConvertError(t.app.invalidSensDpi);
         }
       } finally {
         if (!cancelled) setConverting(false);
@@ -181,7 +177,7 @@ export function App() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [games.length, sourceGameId, targetGameId, sourceSens, sourceDpi, targetDpi]);
+  }, [games.length, sourceGameId, targetGameId, sourceSens, sourceDpi, targetDpi, t]);
 
   useEffect(() => {
     void loadLeaderboard(leaderboardMode);
@@ -291,15 +287,16 @@ export function App() {
           type="button"
           className="brand brand-btn"
           onClick={() => setActiveTab('hub')}
-          title={language === 'pt' ? 'Voltar ao Hub inicial' : 'Return to Home Hub'}
+          title={language === 'pt' ? 'Voltar ao início' : 'Back to home'}
         >
           <div className="brand-mark" aria-hidden="true">
-            <Crosshair size={20} />
+            <svg width="46" height="46" viewBox="0 0 64 64" fill="currentColor">
+              <path d="M8 54 27 12h11L19 54ZM41 19l16 35H46L35.5 31Z" />
+            </svg>
           </div>
           <div>
             <div className="brand-title-row">
               <h1>ArcSight</h1>
-              <span className="pro-pill">PRO</span>
             </div>
             <span>{t.brand.subtitle}</span>
           </div>
@@ -490,14 +487,14 @@ export function App() {
                     className={`nav-pill ${analyticsSubTab === 'overview' ? 'nav-pill-active' : ''}`}
                     onClick={() => setAnalyticsSubTab('overview')}
                   >
-                    {language === 'pt' ? 'Radar, Evolução & Telemetria' : 'Radar, Progression & Telemetry'}
+                    {language === 'pt' ? 'Evolução' : 'Progress'}
                   </button>
                   <button
                     type="button"
                     className={`nav-pill ${analyticsSubTab === 'leaderboard' ? 'nav-pill-active' : ''}`}
                     onClick={() => setAnalyticsSubTab('leaderboard')}
                   >
-                    {language === 'pt' ? 'Perfis Guardados & Ranking' : 'Saved Profiles & Ranking'}
+                    {language === 'pt' ? 'Perfis e ranking' : 'Profiles and Ranking'}
                   </button>
                 </div>
 
@@ -533,7 +530,7 @@ export function App() {
           <span>{t.app.footerText}</span>
           <span className="footer-disclaimer">
             {language === 'pt'
-              ? 'ArcSight é um projeto independente e não é afiliado à State Space Labs (Aimlabs), Riot Games ou Valve.'
+              ? 'O ArcSight é um projeto independente, sem ligação à State Space Labs (Aimlabs), Riot Games ou Valve.'
               : 'ArcSight is an independent project and is not affiliated with State Space Labs (Aimlabs), Riot Games, or Valve.'}
           </span>
         </div>

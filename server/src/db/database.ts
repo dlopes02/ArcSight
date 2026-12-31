@@ -217,7 +217,7 @@ function seedInitialData(db: DatabaseSync): void {
     `);
 
     insertProfile.run(
-      'Pro Precision (Valorant → CS2)',
+      'Valorant → CS2',
       'valorant',
       'cs2',
       800,
@@ -229,7 +229,7 @@ function seedInitialData(db: DatabaseSync): void {
       JSON.stringify({ color: '#00f5d4', size: 6, thickness: 2, gap: 3, dot: true })
     );
     insertProfile.run(
-      'Fast Entry (Apex → Valorant)',
+      'Apex → Valorant',
       'apex',
       'valorant',
       1600,

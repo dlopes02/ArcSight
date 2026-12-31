@@ -177,6 +177,8 @@ export function Arena3D({
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [playerName, setPlayerName] = useState(initialArena.playerName);
+  // The untouched default name follows the selected language
+  const shownPlayerName = playerName === 'Player' && pt ? 'Jogador' : playerName;
   const [savingScore, setSavingScore] = useState(false);
   const [scoreSaved, setScoreSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -428,7 +430,7 @@ export function Arena3D({
     setSaveError(null);
     try {
       await onSaveSession({
-        playerName: playerName.trim() || 'Guest',
+        playerName: shownPlayerName.trim() || (pt ? 'Convidado' : 'Guest'),
         mode,
         gameId: targetGame.id,
         dpi: conversion.targetDpi,
@@ -444,8 +446,8 @@ export function Arena3D({
       });
       setScoreSaved(true);
       onSessionSaved();
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : t.arena.saveScoreError);
+    } catch {
+      setSaveError(t.arena.saveScoreError);
     } finally {
       setSavingScore(false);
     }
@@ -466,7 +468,7 @@ export function Arena3D({
             </div>
             {onClearPlaylist && (
               <button type="button" className="btn-ghost btn-sm" onClick={onClearPlaylist}>
-                {pt ? 'Sair da Playlist' : 'Exit Playlist'}
+                {pt ? 'Sair da rotina' : 'Exit Routine'}
               </button>
             )}
           </div>
@@ -507,7 +509,7 @@ export function Arena3D({
               title={t.arena.sfxTitle}
             >
               {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
-              SFX
+              {pt ? 'Som' : 'Sound'}
             </button>
             <button
               type="button"
@@ -676,8 +678,8 @@ export function Arena3D({
                 </strong>
                 <span>
                   {pt
-                    ? 'Clica na Arena ou em Iniciar para travar o rato · ESC pausa · F tela cheia'
-                    : 'Click the Arena or Start to lock mouse · ESC pauses · F fullscreen'}
+                    ? 'Clica na arena ou em Iniciar para prender o rato · ESC pausa · F ecrã inteiro'
+                    : 'Click the arena or Start to lock the mouse · ESC pauses · F fullscreen'}
                 </span>
               </div>
               <div className="dock-actions">
@@ -685,7 +687,7 @@ export function Arena3D({
                   <Play size={16} />
                   {hud.state === 'paused'
                     ? pt ? 'Retomar' : 'Resume'
-                    : pt ? 'Iniciar Treino' : 'Start Training'}
+                    : pt ? 'Iniciar treino' : 'Start Training'}
                 </button>
                 {!isFullscreen && (
                   <button
@@ -694,7 +696,7 @@ export function Arena3D({
                     onClick={() => void handleStartFullscreen()}
                   >
                     <Maximize2 size={15} />
-                    {pt ? 'Tela Cheia' : 'Fullscreen'}
+                    {pt ? 'Ecrã inteiro' : 'Fullscreen'}
                   </button>
                 )}
                 {isInfinite && hud.state === 'paused' && (hud.elapsedSec ?? 0) > 0 && (
@@ -740,10 +742,10 @@ export function Arena3D({
                 {hud.telemetry && (
                   <div className="summary-telemetry-box">
                     <div className="summary-tel-row">
-                      <span>Overshoot: <strong>{hud.telemetry.overshoots}</strong></span>
-                      <span>Undershoot: <strong>{hud.telemetry.undershoots}</strong></span>
-                      <span>TTT: <strong>{hud.telemetry.avgTimeToTargetMs}ms</strong></span>
-                      <span>Micro: <strong>{hud.telemetry.avgMicroCorrectionMs}ms</strong></span>
+                      <span>{pt ? 'Passou do alvo' : 'Overshoot'}: <strong>{hud.telemetry.overshoots}</strong></span>
+                      <span>{pt ? 'Ficou curto' : 'Undershoot'}: <strong>{hud.telemetry.undershoots}</strong></span>
+                      <span>{pt ? 'Até ao alvo' : 'Time to target'}: <strong>{hud.telemetry.avgTimeToTargetMs}ms</strong></span>
+                      <span>{pt ? 'Correção' : 'Correction'}: <strong>{hud.telemetry.avgMicroCorrectionMs}ms</strong></span>
                     </div>
                     {hud.telemetry.suggestedCmDeltaPct !== 0 && onApplyAutoSens && (
                       <button
@@ -756,10 +758,10 @@ export function Arena3D({
                         }}
                       >
                         {autoSensApplied
-                          ? pt ? 'Auto-Sens Aplicada!' : 'Auto-Sens Applied!'
+                          ? pt ? 'Sensibilidade ajustada' : 'Sensitivity adjusted'
                           : pt
-                            ? `Auto-Sens: Ajustar ${hud.telemetry.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'}`
-                            : `Auto-Sens: Adjust ${hud.telemetry.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'}`}
+                            ? `Ajustar sensibilidade: ${hud.telemetry.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'}`
+                            : `Adjust sensitivity: ${hud.telemetry.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'}`}
                       </button>
                     )}
                   </div>
@@ -775,7 +777,7 @@ export function Arena3D({
                   >
                     <Play size={16} />
                     {pt
-                      ? `Próximo Drill (${playlistStepIdx + 2}/${activePlaylist.steps.length})`
+                      ? `Próximo exercício (${playlistStepIdx + 2}/${activePlaylist.steps.length})`
                       : `Next Drill (${playlistStepIdx + 2}/${activePlaylist.steps.length})`}
                   </button>
                 )}
@@ -792,14 +794,14 @@ export function Arena3D({
                 {isInfinite ? (
                   <p className="save-feedback">
                     {pt
-                      ? 'Modo infinito (∞) — treino livre sem registo no Top 10.'
-                      : 'Infinite mode (∞) — free practice (unranked).'}
+                      ? 'Treino livre: não conta para o Top 10.'
+                      : 'Free practice: does not count for the Top 10.'}
                   </p>
                 ) : !scoreSaved ? (
                   <form className="save-score-form" onSubmit={handleSubmitScore}>
                     <input
                       type="text"
-                      value={playerName}
+                      value={shownPlayerName}
                       onChange={(e) => setPlayerName(e.target.value)}
                       placeholder={t.arena.nickPlaceholder}
                       maxLength={32}
@@ -841,7 +843,6 @@ export function Arena3D({
       <aside className="card crosshair-panel" aria-label={t.arena.sidebarAria}>
         <div className="card-header">
           <div>
-            <span className="eyebrow">{t.arena.weaponEyebrow}</span>
             <h3>
               <Crosshair size={16} /> {t.arena.weaponTitle}
             </h3>
@@ -865,24 +866,24 @@ export function Arena3D({
         </div>
 
         <div className="field" style={{ marginTop: 12 }}>
-          <span>{pt ? 'Som do Alvo (Acerto)' : 'Target Hit Sound'}</span>
+          <span>{pt ? 'Som ao acertar' : 'Target Hit Sound'}</span>
           <div className="weapon-list" role="radiogroup" aria-label={pt ? 'Som do alvo' : 'Target hit sound'}>
             {(
               [
                 {
                   id: 'light' as HitSoundProfile,
                   label: pt ? 'Leve' : 'Light',
-                  sub: pt ? 'Pop cristalino rápido' : 'Crisp soft pop'
+                  sub: pt ? 'Curto e leve' : 'Short and light'
                 },
                 {
                   id: 'normal' as HitSoundProfile,
                   label: pt ? 'Normal' : 'Normal',
-                  sub: pt ? 'Dink metálico tático' : 'Tactical metallic dink'
+                  sub: pt ? 'Metálico' : 'Metallic'
                 },
                 {
                   id: 'heavy' as HitSoundProfile,
                   label: pt ? 'Grave' : 'Heavy',
-                  sub: pt ? 'Impacto pesado profundo' : 'Deep heavy thud'
+                  sub: pt ? 'Pesado' : 'Heavy'
                 }
               ]
             ).map((opt) => (
@@ -903,7 +904,7 @@ export function Arena3D({
 
         <label className="field" style={{ marginTop: 12 }}>
           <span>
-            {pt ? 'Volume Arma & Acertos' : 'Weapon & Hit Volume'}:{' '}
+            {pt ? 'Volume' : 'Volume'}:{' '}
             <strong>{Math.round(sfxVolume * 100)}%</strong>
           </span>
           <input
@@ -935,16 +936,15 @@ export function Arena3D({
 
         <div className="card-header">
           <div>
-            <span className="eyebrow">{pt ? 'PERSONALIZAÇÃO 3D' : '3D CUSTOMIZATION'}</span>
             <h3>
-              <Sliders size={16} /> {pt ? 'Alvos & Mapa' : 'Targets & Map'}
+              <Sliders size={16} /> {pt ? 'Alvos e mapa' : 'Targets & Map'}
             </h3>
           </div>
         </div>
 
         <label className="field">
           <span>
-            {pt ? 'Tamanho dos Alvos' : 'Target Scale'}: <strong>{Math.round(targetScale * 100)}%</strong>
+            {pt ? 'Tamanho dos alvos' : 'Target Scale'}: <strong>{Math.round(targetScale * 100)}%</strong>
           </span>
           <input
             type="range"
@@ -958,7 +958,7 @@ export function Arena3D({
 
         <label className="field">
           <span>
-            {pt ? 'Distância dos Alvos' : 'Target Distance'}:{' '}
+            {pt ? 'Distância dos alvos' : 'Target Distance'}:{' '}
             <strong>
               {targetDistance.toFixed(2)}x ({targetDistance < 0.9 ? (pt ? 'Perto' : 'Close') : targetDistance > 1.15 ? (pt ? 'Longe' : 'Far') : (pt ? 'Normal' : 'Standard')})
             </strong>
@@ -974,7 +974,7 @@ export function Arena3D({
         </label>
 
         <div className="field">
-          <span>{pt ? 'Cor dos Alvos' : 'Target Color'}</span>
+          <span>{pt ? 'Cor dos alvos' : 'Target Color'}</span>
           <div className="color-swatches">
             {['#00f5d4', '#ff4655', '#facc15', '#22c55e', '#a855f7', '#ffffff'].map((hex) => (
               <button
@@ -983,7 +983,7 @@ export function Arena3D({
                 className={`swatch ${targetColor === hex ? 'swatch-active' : ''}`}
                 style={{ backgroundColor: hex }}
                 onClick={() => setTargetColor(hex)}
-                aria-label={`Target color ${hex}`}
+                aria-label={`${pt ? 'Cor dos alvos' : 'Target color'} ${hex}`}
               />
             ))}
             <input
@@ -1002,7 +1002,7 @@ export function Arena3D({
         </div>
 
         <div className="field">
-          <span>{pt ? 'Cor do Mapa / Paredes' : 'Map / Wall Color'}</span>
+          <span>{pt ? 'Cor das paredes' : 'Map / Wall Color'}</span>
           <div className="color-swatches">
             {['#0d1424', '#1f2937', '#050505', '#1c1917', '#0f172a'].map((hex) => (
               <button
@@ -1011,7 +1011,7 @@ export function Arena3D({
                 className={`swatch ${mapColor === hex ? 'swatch-active' : ''}`}
                 style={{ backgroundColor: hex }}
                 onClick={() => setMapColor(hex)}
-                aria-label={`Map color ${hex}`}
+                aria-label={`${pt ? 'Cor das paredes' : 'Map color'} ${hex}`}
               />
             ))}
             <input
@@ -1033,7 +1033,6 @@ export function Arena3D({
 
         <div className="card-header">
           <div>
-            <span className="eyebrow">{t.arena.crosshairEyebrow}</span>
             <h3>
               <Sliders size={16} /> {t.arena.crosshairTitle}
             </h3>
@@ -1146,14 +1145,14 @@ export function Arena3D({
         <hr className="panel-divider" />
 
         <div className="crosshair-codes-box">
-          <span className="eyebrow">{pt ? 'Importar / Exportar Código (VAL / CS2)' : 'Import / Export Code (VAL / CS2)'}</span>
+          <span className="eyebrow">{pt ? 'Código de mira (Valorant e CS2)' : 'Crosshair Code (Valorant and CS2)'}</span>
           <div className="code-input-row">
             <input
               type="text"
               value={codeInput}
               onChange={(e) => setCodeInput(e.target.value)}
-              placeholder={pt ? 'Cola código Valorant ou cl_crosshair...' : 'Paste Valorant code or cl_crosshair...'}
-              aria-label="Crosshair code"
+              placeholder={pt ? 'Cola aqui o código' : 'Paste your code'}
+              aria-label={pt ? 'Código de mira' : 'Crosshair code'}
             />
             <button
               type="button"
@@ -1162,7 +1161,7 @@ export function Arena3D({
                 const parsed = parseValorantCrosshairCode(codeInput) ?? parseCs2CrosshairCommand(codeInput);
                 if (parsed) {
                   onChangeCrosshair({ ...crosshair, ...parsed });
-                  setCodeFeedback(pt ? 'Mira importada!' : 'Crosshair imported!');
+                  setCodeFeedback(pt ? 'Mira importada.' : 'Crosshair imported!');
                 } else {
                   setCodeFeedback(pt ? 'Código inválido.' : 'Invalid code.');
                 }
@@ -1178,7 +1177,7 @@ export function Arena3D({
               className="btn-ghost btn-sm"
               onClick={() => {
                 void navigator.clipboard?.writeText(exportValorantCrosshairCode(crosshair));
-                setCodeFeedback(pt ? 'Código VAL copiado!' : 'VAL code copied!');
+                setCodeFeedback(pt ? 'Código VAL copiado.' : 'VAL code copied!');
                 window.setTimeout(() => setCodeFeedback(null), 2000);
               }}
             >
@@ -1189,7 +1188,7 @@ export function Arena3D({
               className="btn-ghost btn-sm"
               onClick={() => {
                 void navigator.clipboard?.writeText(exportCs2CrosshairCommand(crosshair));
-                setCodeFeedback(pt ? 'Comandos CS2 copiados!' : 'CS2 cmds copied!');
+                setCodeFeedback(pt ? 'Comandos CS2 copiados.' : 'CS2 commands copied.');
                 window.setTimeout(() => setCodeFeedback(null), 2000);
               }}
             >

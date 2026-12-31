@@ -97,7 +97,7 @@ export function AnalyticsDashboard({
     const speed = Math.min(100, Math.max(20, Math.round(((450 - avgReact) / 260) * 100)));
 
     return [
-      { label: pt ? 'Flicking' : 'Flicking', val: byModes(['gridshot', 'reflex']) },
+      { label: pt ? 'Flicks' : 'Flicking', val: byModes(['gridshot', 'reflex']) },
       { label: pt ? 'Tracking' : 'Tracking', val: byModes(['tracking', 'strafetrack', 'switching']) },
       { label: pt ? 'Precisão' : 'Precision', val: Math.min(100, avgAcc) },
       { label: pt ? 'Velocidade' : 'Speed', val: speed },
@@ -152,20 +152,20 @@ export function AnalyticsDashboard({
       <div className="card benchmark-banner">
         <div className="benchmark-left">
           <span className="eyebrow">
-            <ShieldCheck size={14} /> {pt ? 'RANK COMPETITIVO ARCSIGHT' : 'ARCSIGHT BENCHMARK RANK'}
+            <ShieldCheck size={14} /> {pt ? 'Rank atual' : 'Current Rank'}
           </span>
           <div className="benchmark-rank-row">
             <span className="benchmark-rank-pill" style={{ borderColor: benchmark.rank.color, color: benchmark.rank.color }}>
               {benchmark.rank.name}
             </span>
             <div>
-              <strong>{benchmark.isUnranked ? '—' : `${benchmark.avgScore.toLocaleString()} PTS`}</strong>
+              <strong>{benchmark.isUnranked ? '—' : `${benchmark.avgScore.toLocaleString(pt ? 'pt-PT' : 'en-US')} PTS`}</strong>
               <span className="muted-inline">
                 {benchmark.isUnranked
                   ? pt
                     ? 'Completa a 1ª sessão para obter rank'
                     : 'Complete your 1st session to get ranked'
-                  : `${pt ? 'Média Top 8 · Próximo:' : 'Top 8 Avg · Next:'} ${benchmark.nextRank.name} (${benchmark.progressPct}%)`}
+                  : `${pt ? 'Média das 8 melhores. A seguir:' : 'Average of your best 8. Next:'} ${benchmark.nextRank.name} (${benchmark.progressPct}%)`}
               </span>
             </div>
           </div>
@@ -186,7 +186,7 @@ export function AnalyticsDashboard({
             <strong>{currentCm360.toFixed(1)} cm/360</strong>
           </div>
           <button type="button" className="btn-primary" onClick={onStartAutoSensTest}>
-            <Zap size={15} /> {pt ? 'Calibrar Sens (60s)' : 'Auto-Sens (60s)'}
+            <Zap size={15} /> {pt ? 'Calibrar sens (60 s)' : 'Auto-Sens (60s)'}
           </button>
         </div>
       </div>
@@ -197,11 +197,11 @@ export function AnalyticsDashboard({
           <div className="card-header">
             <div className="card-title-group">
               <Crosshair size={18} className="accent-cyan" />
-              <h2>{pt ? 'Radar de Habilidades (6 Eixos)' : '6-Axis Skill Radar'}</h2>
+              <h2>{pt ? 'Radar de mira' : 'Aim Radar'}</h2>
             </div>
           </div>
           <div className="radar-wrap">
-            <svg viewBox="0 0 240 230" className="radar-svg" role="img" aria-label="Skill Radar">
+            <svg viewBox="0 0 240 230" className="radar-svg" role="img" aria-label={pt ? 'Radar de mira' : 'Aim radar'}>
               {[0.33, 0.66, 1].map((scale) => (
                 <polygon
                   key={scale}
@@ -262,13 +262,13 @@ export function AnalyticsDashboard({
           <div className="card-header">
             <div className="card-title-group">
               <TrendingUp size={18} className="accent-cyan" />
-              <h2>{pt ? 'Evolução de Pontuação' : 'Score Progression'}</h2>
+              <h2>{pt ? 'Evolução da pontuação' : 'Score Progression'}</h2>
             </div>
             <select
               className="compact-select"
               value={filterMode}
               onChange={(e) => setFilterMode(e.target.value as 'all' | TrainingMode)}
-              aria-label="Filter mode"
+              aria-label={pt ? 'Filtrar por modo' : 'Filter by mode'}
             >
               <option value="all">{pt ? 'Todos os modos' : 'All modes'}</option>
               <option value="gridshot">Gridshot</option>
@@ -311,7 +311,7 @@ export function AnalyticsDashboard({
               </svg>
               <div className="chart-caption">
                 <span>{pt ? 'Mais antigo' : 'Oldest'}</span>
-                <span>Peak: {maxChartScore.toLocaleString()} pts</span>
+                <span>{pt ? 'Topo do gráfico' : 'Chart top'}: {maxChartScore.toLocaleString(pt ? 'pt-PT' : 'en-US')} pts</span>
                 <span>{pt ? 'Mais recente' : 'Latest'}</span>
               </div>
             </div>
@@ -324,11 +324,11 @@ export function AnalyticsDashboard({
         <div className="card-header">
           <div className="card-title-group">
             <Activity size={18} className="accent-coral" />
-            <h2>{pt ? 'Telemetria de Erro & Auto-Sens Coach' : 'Error Telemetry & Auto-Sens Coach'}</h2>
+            <h2>{pt ? 'Análise de erros' : 'Error Analysis'}</h2>
           </div>
           {tel && (
             <span className="pill-soft">
-              {latestWithTelemetry?.mode.toUpperCase()} · {tel.sensAdvice === 'lower' ? (pt ? 'Sens Alta (Overshoot)' : 'High Sens (Overshoot)') : tel.sensAdvice === 'raise' ? (pt ? 'Sens Baixa (Undershoot)' : 'Low Sens (Undershoot)') : (pt ? 'Sens Equilibrada' : 'Balanced Sens')}
+              {latestWithTelemetry?.mode.toUpperCase()} · {tel.sensAdvice === 'lower' ? (pt ? 'Sens alta' : 'Sens Too High') : tel.sensAdvice === 'raise' ? (pt ? 'Sens baixa' : 'Sens Too Low') : (pt ? 'Sens equilibrada' : 'Balanced Sens')}
             </span>
           )}
         </div>
@@ -336,57 +336,57 @@ export function AnalyticsDashboard({
         {!tel ? (
           <p className="muted-inline">
             {pt
-              ? 'Completa uma ronda na Arena 3D para gerar o diagnóstico de Overshoot/Undershoot, Time-to-Target e Heatmap direcional.'
-              : 'Complete a round in Arena 3D to generate Overshoot/Undershoot, Time-to-Target, and directional miss heatmap diagnostics.'}
+              ? 'Faz um treino na arena para veres aqui os teus erros.'
+              : 'Play a round in the arena to see your misses here.'}
           </p>
         ) : (
           <div className="telemetry-grid">
             <div className="telemetry-block">
-              <span className="telemetry-label">{pt ? 'Overshoot vs Undershoot' : 'Overshoot vs Undershoot'}</span>
+              <span className="telemetry-label">{pt ? 'Passar do alvo ou ficar curto' : 'Overshoot vs Undershoot'}</span>
               <div className="over-under-bar">
                 <div className="over-fill" style={{ width: `${overPct}%` }} />
               </div>
               <div className="over-under-labels">
-                <span>Overshoot: <strong>{tel.overshoots}</strong></span>
-                <span>Undershoot: <strong>{tel.undershoots}</strong></span>
+                <span>{pt ? 'Passou' : 'Overshoot'}: <strong>{tel.overshoots}</strong></span>
+                <span>{pt ? 'Ficou curto' : 'Undershoot'}: <strong>{tel.undershoots}</strong></span>
               </div>
               <div className="metrics-grid compact-metrics">
                 <div className="metric-box">
-                  <span>Time-to-Target</span>
+                  <span>{pt ? 'Tempo até ao alvo' : 'Time to Target'}</span>
                   <strong>{tel.avgTimeToTargetMs} ms</strong>
                 </div>
                 <div className="metric-box">
-                  <span>Micro-Correction</span>
+                  <span>{pt ? 'Correção final' : 'Micro-Correction'}</span>
                   <strong>{tel.avgMicroCorrectionMs} ms</strong>
                 </div>
               </div>
             </div>
 
             <div className="telemetry-block">
-              <span className="telemetry-label">{pt ? 'Heatmap de Erros (Quadrantes)' : 'Miss Quadrant Heatmap'}</span>
+              <span className="telemetry-label">{pt ? 'Onde falhas' : 'Where You Miss'}</span>
               <div className="quadrant-grid">
-                <div className="quad-cell"><span>TL</span><strong>{tel.quadrantMisses.tl}</strong></div>
-                <div className="quad-cell"><span>TR</span><strong>{tel.quadrantMisses.tr}</strong></div>
-                <div className="quad-cell"><span>BL</span><strong>{tel.quadrantMisses.bl}</strong></div>
-                <div className="quad-cell"><span>BR</span><strong>{tel.quadrantMisses.br}</strong></div>
+                <div className="quad-cell"><span>{pt ? 'Cima, esq.' : 'Top left'}</span><strong>{tel.quadrantMisses.tl}</strong></div>
+                <div className="quad-cell"><span>{pt ? 'Cima, dir.' : 'Top right'}</span><strong>{tel.quadrantMisses.tr}</strong></div>
+                <div className="quad-cell"><span>{pt ? 'Baixo, esq.' : 'Bottom left'}</span><strong>{tel.quadrantMisses.bl}</strong></div>
+                <div className="quad-cell"><span>{pt ? 'Baixo, dir.' : 'Bottom right'}</span><strong>{tel.quadrantMisses.br}</strong></div>
               </div>
             </div>
 
             <div className="telemetry-block telemetry-coach">
               <span className="telemetry-label">
-                <Flame size={14} /> {pt ? 'Recomendação Auto-Sens' : 'Auto-Sens Recommendation'}
+                <Flame size={14} /> {pt ? 'Recomendação' : 'Recommendation'}
               </span>
               <p className="coach-text">
                 {tel.sensAdvice === 'lower'
                   ? pt
-                    ? `Estás a passar do alvo (${tel.overshoots} overshoots). Aumentar +8% o cm/360 vai estabilizar os micro-ajustes.`
-                    : `You are overshooting targets (${tel.overshoots} overshoots). Increasing cm/360 by +8% will stabilize micro-adjustments.`
+                    ? `Estás a passar do alvo (${tel.overshoots} vezes). Aumentar o cm/360 em 8% ajuda a estabilizar.`
+                    : `You are overshooting targets (${tel.overshoots} overshoots). Increasing cm/360 by 8% will stabilize micro-adjustments.`
                   : tel.sensAdvice === 'raise'
                     ? pt
-                      ? `Estás a ficar curto nos flicks (${tel.undershoots} undershoots). Reduzir -8% o cm/360 acelera o flick inicial.`
-                      : `You are undershooting flicks (${tel.undershoots} undershoots). Decreasing cm/360 by -8% speeds up initial flicks.`
+                      ? `Estás a ficar curto nos flicks (${tel.undershoots} vezes). Baixar o cm/360 em 8% torna o flick mais rápido.`
+                      : `You are undershooting flicks (${tel.undershoots} undershoots). Decreasing cm/360 by 8% speeds up initial flicks.`
                     : pt
-                      ? 'Excelente equilíbrio entre velocidade de flick e micro-correção. Mantém a tua sensibilidade atual!'
+                      ? 'Bom equilíbrio entre velocidade e correção. Mantém a sensibilidade atual.'
                       : 'Great balance between flick speed and micro-correction. Keep your current sensitivity!'}
               </p>
               {tel.suggestedCmDeltaPct !== 0 && (
@@ -399,9 +399,9 @@ export function AnalyticsDashboard({
                   }}
                 >
                   {appliedDelta !== null
-                    ? pt ? 'Sensibilidade Ajustada!' : 'Sensitivity Adjusted!'
+                    ? pt ? 'Sensibilidade ajustada' : 'Sensitivity Adjusted!'
                     : pt
-                      ? `Aplicar Ajuste (${tel.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'})`
+                      ? `Aplicar ajuste (${tel.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'})`
                       : `Apply Adjustment (${tel.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'})`}
                 </button>
               )}

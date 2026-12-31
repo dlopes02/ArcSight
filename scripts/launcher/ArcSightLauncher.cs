@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -13,6 +13,12 @@ namespace ArcSightLauncher
     internal static class Program
     {
         private const int ServerPort = 3001;
+
+        // Messages follow the Windows display language: Portuguese or English
+        private static string L(string en, string pt)
+        {
+            return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pt" ? pt : en;
+        }
 
         [STAThread]
         private static int Main()
@@ -31,8 +37,8 @@ namespace ArcSightLauncher
             if (!IsNodeAvailable())
             {
                 MessageBox.Show(
-                    "Node.js (>= 22.5.0) is required to run ArcSight PRO.\n\nPlease install Node.js from https://nodejs.org/ and try again.",
-                    "ArcSight PRO",
+                    L("Node.js (>= 22.5.0) is required to run ArcSight.\n\nInstall it from https://nodejs.org/ and try again.", "O ArcSight precisa do Node.js (>= 22.5.0).\n\nInstala-o em https://nodejs.org/ e tenta outra vez."),
+                    "ArcSight",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -48,8 +54,8 @@ namespace ArcSightLauncher
                 if (!RunFirstTimeSetup(baseDir, needsInstall, needsBuild, out setupError))
                 {
                     MessageBox.Show(
-                        "ArcSight first-time setup failed.\n\n" + setupError,
-                        "ArcSight PRO",
+                        L("ArcSight first-time setup failed.\n\n", "A primeira configuração do ArcSight falhou.\n\n") + setupError,
+                        "ArcSight",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
@@ -60,8 +66,8 @@ namespace ArcSightLauncher
             if (!File.Exists(serverEntry) || !File.Exists(clientIndex))
             {
                 MessageBox.Show(
-                    "ArcSight production build not found.\nPlease run 'npm run build' in:\n" + baseDir,
-                    "ArcSight PRO",
+                    L("ArcSight production build not found.\nPlease run 'npm run build' in:\n", "Falta a versão compilada do ArcSight.\nCorre 'npm run build' em:\n") + baseDir,
+                    "ArcSight",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -90,8 +96,8 @@ namespace ArcSightLauncher
                     if (serverProcess == null)
                     {
                         MessageBox.Show(
-                            "Failed to start ArcSight local engine (Node.js).",
-                            "ArcSight PRO",
+                            L("Failed to start ArcSight local engine (Node.js).", "Não foi possível iniciar o servidor local do ArcSight (Node.js)."),
+                            "ArcSight",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error
                         );
@@ -101,8 +107,8 @@ namespace ArcSightLauncher
                     if (!WaitForServer(15000))
                     {
                         MessageBox.Show(
-                            "ArcSight local server did not respond on port " + ServerPort + ".",
-                            "ArcSight PRO",
+                            L("ArcSight local server did not respond on port ", "O servidor local do ArcSight não respondeu na porta ") + ServerPort + ".",
+                            "ArcSight",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error
                         );
@@ -133,7 +139,7 @@ namespace ArcSightLauncher
                 {
                     FileName = browserExe,
                     Arguments = string.Format(
-                        "--app={0} --user-data-dir=\"{1}\" --window-size=1440,900 --no-first-run --no-default-browser-check",
+                        "--app={0} --user-data-dir=\"{1}\" --window-size=1440,900 --no-first-run --no-default-browser-check --disable-extensions",
                         appUrl,
                         profileDir
                     ),
@@ -151,8 +157,8 @@ namespace ArcSightLauncher
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Failed to launch ArcSight PRO:\n" + ex.Message + "\n\nMake sure Node.js >= 22.5.0 is installed.",
-                    "ArcSight PRO",
+                    L("Failed to launch ArcSight:\n", "Não foi possível abrir o ArcSight:\n") + ex.Message + L("\n\nMake sure Node.js >= 22.5.0 is installed.", "\n\nConfirma que tens o Node.js >= 22.5.0 instalado."),
+                    "ArcSight",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -207,7 +213,7 @@ namespace ArcSightLauncher
 
             using (Form form = new Form())
             {
-                form.Text = "ArcSight PRO";
+                form.Text = "ArcSight";
                 form.FormBorderStyle = FormBorderStyle.FixedDialog;
                 form.StartPosition = FormStartPosition.CenterScreen;
                 form.MaximizeBox = false;
@@ -218,7 +224,7 @@ namespace ArcSightLauncher
 
                 Label statusLabel = new Label
                 {
-                    Text = "First-time setup: Preparing ArcSight...",
+                    Text = L("First-time setup: Preparing ArcSight...", "Primeira utilização: a preparar o ArcSight..."),
                     AutoSize = false,
                     Location = new Point(18, 18),
                     Size = new Size(384, 24),
@@ -244,7 +250,7 @@ namespace ArcSightLauncher
                         {
                             if (needsInstall)
                             {
-                                UpdateLabel(form, statusLabel, "First-time setup: Installing dependencies (npm run install:all)...");
+                                UpdateLabel(form, statusLabel, L("First-time setup: Installing dependencies (npm run install:all)...", "Primeira utilização: a instalar dependências (npm run install:all)..."));
                                 string installErr;
                                 if (!RunCmdNpm(baseDir, "npm run install:all", out installErr))
                                 {
@@ -255,7 +261,7 @@ namespace ArcSightLauncher
 
                             if (needsBuild || !File.Exists(Path.Combine(baseDir, "server", "dist", "index.js")) || !File.Exists(Path.Combine(baseDir, "client", "dist", "index.html")))
                             {
-                                UpdateLabel(form, statusLabel, "First-time setup: Building ArcSight (npm run build)...");
+                                UpdateLabel(form, statusLabel, L("First-time setup: Building ArcSight (npm run build)...", "Primeira utilização: a compilar o ArcSight (npm run build)..."));
                                 string buildErr;
                                 if (!RunCmdNpm(baseDir, "npm run build", out buildErr))
                                 {

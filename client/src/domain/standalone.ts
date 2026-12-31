@@ -18,7 +18,7 @@ export const STANDALONE_GAMES: GameDefinition[] = [
     minSens: 0.01,
     maxSens: 10,
     accentColor: '#ff4655',
-    notes: 'FOV horizontal travado em 103° (16:9).'
+    notes: 'FOV horizontal fixo em 103° (16:9).'
   },
   {
     id: 'cs2',
@@ -29,7 +29,7 @@ export const STANDALONE_GAMES: GameDefinition[] = [
     minSens: 0.05,
     maxSens: 20,
     accentColor: '#f59e0b',
-    notes: 'Baseado em m_yaw 0.022 padrão da engine Source 2.'
+    notes: 'Usa o m_yaw padrão do Source 2 (0.022).'
   },
   {
     id: 'apex',
@@ -62,7 +62,7 @@ export const STANDALONE_GAMES: GameDefinition[] = [
     minSens: 0.1,
     maxSens: 100,
     accentColor: '#38bdf8',
-    notes: 'Valor em porcentagem (%) do slider X/Y no menu do jogo.'
+    notes: 'Valor em percentagem (%) do slider X/Y no menu do jogo.'
   },
   {
     id: 'cod',
@@ -225,7 +225,7 @@ export function convertSensitivityLocal(input: {
 const SEED_PROFILES: SetupProfile[] = [
   {
     id: 1,
-    name: 'Pro Precision (Valorant → CS2)',
+    name: 'Valorant → CS2',
     sourceGameId: 'valorant',
     targetGameId: 'cs2',
     sourceDpi: 800,
@@ -239,7 +239,7 @@ const SEED_PROFILES: SetupProfile[] = [
   },
   {
     id: 2,
-    name: 'Fast Entry (Apex → Valorant)',
+    name: 'Apex → Valorant',
     sourceGameId: 'apex',
     targetGameId: 'valorant',
     sourceDpi: 1600,

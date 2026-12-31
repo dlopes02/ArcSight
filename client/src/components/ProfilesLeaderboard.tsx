@@ -35,7 +35,6 @@ export function ProfilesLeaderboard({
       <div className="card">
         <div className="card-header">
           <div>
-            <span className="eyebrow">{t.profiles.savedEyebrow}</span>
             <h2>{t.profiles.savedTitle}</h2>
           </div>
           <span className="count-pill">{profiles.length}</span>
@@ -89,7 +88,6 @@ export function ProfilesLeaderboard({
       <div className="card">
         <div className="card-header">
           <div>
-            <span className="eyebrow">{t.profiles.leaderboardEyebrow}</span>
             <h2>
               <Trophy size={18} /> {t.profiles.leaderboardTitle}
             </h2>

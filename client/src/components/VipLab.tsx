@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Zap, Activity, Monitor, Share2, Check, RotateCcw } from 'lucide-react';
+import { Zap, Monitor, Share2, Check, RotateCcw } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { Translations } from '../i18n/translations';
 import { soundEngine } from '../engine/sound';
@@ -175,7 +175,6 @@ export function VipLab() {
             <Monitor size={22} />
           </div>
           <div>
-            <span className="eyebrow vip-eyebrow">{t.viplab.monitorEyebrow}</span>
             <h3>
               {t.viplab.monitorTitle}{' '}
               <span className="accent mono">{monitorHz ? `${monitorHz} Hz` : t.viplab.measuring}</span>
@@ -185,7 +184,6 @@ export function VipLab() {
             </p>
           </div>
         </div>
-        <span className="vip-tag">{t.viplab.hardwareTag}</span>
       </div>
 
       <div className="converter-grid">
@@ -193,9 +191,6 @@ export function VipLab() {
         <div className="card">
           <div className="card-header">
             <div>
-              <span className="eyebrow vip-eyebrow">
-                <Zap size={13} /> {t.viplab.reflexEyebrow}
-              </span>
               <h2>{t.viplab.reflexTitle}</h2>
             </div>
             {historyMs.length > 0 && (
@@ -285,9 +280,6 @@ export function VipLab() {
         <div className="card">
           <div className="card-header">
             <div>
-              <span className="eyebrow vip-eyebrow">
-                <Activity size={13} /> {t.viplab.pollingEyebrow}
-              </span>
               <h2>{t.viplab.pollingTitle}</h2>
             </div>
             <button type="button" className="btn-ghost btn-sm" onClick={resetPolling}>

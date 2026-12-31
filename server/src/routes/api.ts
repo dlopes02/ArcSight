@@ -322,14 +322,14 @@ export function createApiRouter(db: DatabaseSync): Router {
           username: 'ArcSight Arena',
           embeds: [
             {
-              title: `🎯 Novo Placar — ${d.mode.toUpperCase()}`,
+              title: `🎯 Nova pontuação — ${d.mode.toUpperCase()}`,
               color: 0x00f5d4,
               fields: [
                 { name: 'Jogador', value: `**${d.playerName}**`, inline: true },
-                { name: 'Score', value: `**${d.score.toLocaleString('pt-PT')} pts**`, inline: true },
+                { name: 'Pontuação', value: `**${d.score.toLocaleString('pt-PT')} pts**`, inline: true },
                 { name: 'Precisão', value: `${d.accuracy.toFixed(1)}%`, inline: true },
                 {
-                  name: 'Reação Média',
+                  name: 'Reação média',
                   value: d.avgReactionMs > 0 ? `${Math.round(d.avgReactionMs)} ms` : '—',
                   inline: true
                 },

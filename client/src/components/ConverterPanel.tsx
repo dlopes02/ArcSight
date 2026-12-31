@@ -7,9 +7,7 @@ import {
   Crosshair,
   Gauge,
   Sparkles,
-  Compass,
   RotateCcw,
-  Crown
 } from 'lucide-react';
 import { PRO_GAME_BADGES, PRO_PLAYER_PRESETS } from '../domain/proPresets';
 import {
@@ -127,8 +125,8 @@ export function ConverterPanel({
       setProfileName('');
       setSaveMessage(t.converter.saveSuccess);
       window.setTimeout(() => setSaveMessage(null), 2500);
-    } catch (err) {
-      setSaveMessage(err instanceof Error ? err.message : t.converter.saveErrorFallback);
+    } catch {
+      setSaveMessage(t.converter.saveErrorFallback);
     } finally {
       setSaving(false);
     }
@@ -168,12 +166,8 @@ export function ConverterPanel({
       <section className="card pro-strip-card" aria-label={t.converter.proSectionAria}>
         <div className="pro-strip-header">
           <div>
-            <span className="eyebrow vip-eyebrow">
-              <Crown size={13} /> {t.converter.proEyebrow}
-            </span>
             <h3>{t.converter.proTitle}</h3>
           </div>
-          <span className="vip-tag">{t.converter.proTag}</span>
         </div>
 
         <div className="pro-grid">
@@ -207,7 +201,6 @@ export function ConverterPanel({
         <div className="card">
           <div className="card-header">
             <div>
-              <span className="eyebrow">{t.converter.setupEyebrow}</span>
               <h2>{t.converter.setupTitle}</h2>
             </div>
             <button
@@ -465,9 +458,6 @@ export function ConverterPanel({
       <section className="card psa-card" aria-label={t.converter.psaAria}>
         <div className="psa-header">
           <div>
-            <span className="eyebrow vip-eyebrow">
-              <Compass size={13} /> {t.converter.psaEyebrow}
-            </span>
             <h3>{t.converter.psaTitle}</h3>
           </div>
           {!psaOpen ? (
@@ -475,7 +465,7 @@ export function ConverterPanel({
               {onStartAutoSens && (
                 <button type="button" className="btn-primary" onClick={onStartAutoSens}>
                   <Crosshair size={16} />
-                  {pt ? 'Auto-Sens na Arena (60s)' : 'Auto-Sens in Arena (60s)'}
+                  {pt ? 'Medir na arena (60 s)' : 'Measure in Arena (60 s)'}
                 </button>
               )}
               <button type="button" className="btn-secondary" onClick={startPsaFromCurrent}>
@@ -584,14 +574,14 @@ export function ConverterPanel({
         <div className="card-header">
           <div className="card-title-group">
             <Crosshair size={18} className="accent-cyan" />
-            <h3>{pt ? 'Conversor ADS / Scope & Proporção 4:3 Stretched' : 'ADS / Scope & 4:3 Stretched Calculator'}</h3>
+            <h3>{pt ? 'ADS, zoom e proporção de ecrã' : 'ADS, Scope and Aspect Ratio'}</h3>
           </div>
           <span className="pill-soft">MDV 0% / 133%</span>
         </div>
 
         <div className="ads-grid">
           <div className="field">
-            <label htmlFor="scope-select">{pt ? 'Mira / Zoom Preset' : 'Scope / Zoom Preset'}</label>
+            <label htmlFor="scope-select">{pt ? 'Mira ou zoom' : 'Scope / Zoom Preset'}</label>
             <select
               id="scope-select"
               value={selectedScopeId}
@@ -606,14 +596,14 @@ export function ConverterPanel({
           </div>
 
           <div className="field">
-            <label>{pt ? 'Método Monitor Distance' : 'Monitor Distance Method'}</label>
+            <label>{pt ? 'Método (monitor distance)' : 'Monitor Distance Method'}</label>
             <div className="segmented-control">
               <button
                 type="button"
                 className={`seg-btn ${mdvMethod === 'mdv0' ? 'seg-btn-active' : ''}`}
                 onClick={() => setMdvMethod('mdv0')}
               >
-                MDV 0% (Focal)
+                MDV 0% (focal)
               </button>
               <button
                 type="button"
@@ -626,7 +616,7 @@ export function ConverterPanel({
           </div>
 
           <div className="field">
-            <label>{pt ? 'Proporção de Ecrã' : 'Aspect Ratio'}</label>
+            <label>{pt ? 'Proporção de ecrã' : 'Aspect Ratio'}</label>
             <div className="segmented-control">
               {(['16:9', '16:10', '4:3-stretched'] as AspectRatioMode[]).map((mode) => (
                 <button
@@ -635,7 +625,7 @@ export function ConverterPanel({
                   className={`seg-btn ${aspectMode === mode ? 'seg-btn-active' : ''}`}
                   onClick={() => setAspectMode(mode)}
                 >
-                  {mode === '4:3-stretched' ? '4:3 Stretched' : mode}
+                  {mode === '4:3-stretched' ? (pt ? '4:3 esticado' : '4:3 Stretched') : mode}
                 </button>
               ))}
             </div>
@@ -650,19 +640,19 @@ export function ConverterPanel({
           return (
             <div className="metrics-grid">
               <div className="metric-box">
-                <span>{pt ? 'Multiplicador ADS/Zoom' : 'ADS/Zoom Multiplier'}</span>
+                <span>{pt ? 'Multiplicador ADS/zoom' : 'ADS/Zoom Multiplier'}</span>
                 <strong className="accent-cyan">{mult.toFixed(3)}x</strong>
               </div>
               <div className="metric-box">
-                <span>{pt ? 'cm/360° em Scope' : 'Scoped cm/360°'}</span>
+                <span>{pt ? 'cm/360° com zoom' : 'Scoped cm/360°'}</span>
                 <strong>{conversion ? `${adsCm.toFixed(1)} cm` : '—'}</strong>
               </div>
               <div className="metric-box">
-                <span>{pt ? 'Velocidade Visual (Aspect)' : 'Visual Speed (Aspect)'}</span>
+                <span>{pt ? 'Velocidade visual' : 'Visual Speed'}</span>
                 <strong>{Math.round(aspectNote.horizontalSpeedFactor * 100)}%</strong>
               </div>
               <div className="metric-box">
-                <span>{pt ? 'CS2 m_yaw Equivalente' : 'Equivalent CS2 m_yaw'}</span>
+                <span>{pt ? 'm_yaw equivalente no CS2' : 'Equivalent CS2 m_yaw'}</span>
                 <strong>{aspectNote.recommendedMyaw}</strong>
               </div>
             </div>

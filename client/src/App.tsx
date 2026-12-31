@@ -290,8 +290,9 @@ export function App() {
           title={language === 'pt' ? 'Voltar ao início' : 'Back to home'}
         >
           <div className="brand-mark" aria-hidden="true">
-            <svg width="46" height="46" viewBox="0 0 64 64" fill="currentColor">
-              <path d="M8 54 27 12h11L19 54ZM41 19l16 35H46L35.5 31Z" />
+            <svg width="48" height="48" viewBox="0 0 64 64" fill="currentColor">
+              <path d="M24 8H8v40h16v-8h-8V16h8ZM40 56h16V16H40v8h8v24h-8Z" />
+              <path fill="#fff" d="M26 26h12v12H26Z" />
             </svg>
           </div>
           <div>

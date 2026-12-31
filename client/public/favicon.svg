@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path fill="#ff9a4a" d="M2 2h46l14 14v46H2Z"/>
-  <path fill="#241203" d="M8 54 27 12h11L19 54ZM41 19l16 35H46L35.5 31Z"/>
+  <style>.s{display:none}@media (max-width:20px){.s{display:inline}.l{display:none}}</style>
+  <path fill="#ff9a4a" d="M0 0h48l16 16v48H0Z"/>
+  <path fill="#241203" d="M24 8H8v40h16v-8h-8V16h8ZM40 56h16V16H40v8h8v24h-8Z"/>
+  <path class="l" fill="#fff" d="M26 26h12v12H26Z"/>
+  <path class="s" fill="#fff" d="M24 24h16v16H24Z"/>
 </svg>

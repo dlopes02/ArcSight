@@ -12,15 +12,21 @@ function New-ArcSightBitmap([int]$size) {
   $bmp = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
 
-  # Two blades forming an "A" on a tile with one cut corner (same 64-unit geometry as favicon.svg)
+  # Split target on a tile with one cut corner (same 64-unit geometry as favicon.svg)
   $u = [float]($size / 64.0)
   $orange = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 255, 154, 74))
   $mark = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 36, 18, 3))
+  $white = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
+  # Larger centre at 16 px so it stays visible
+  $a = if ($size -le 16) { 24 } else { 26 }
+  $b = 64 - $a
   $shapes = @(
-    @($orange, @(2, 2, 48, 2, 62, 16, 62, 62, 2, 62)),
-    @($mark, @(8, 54, 27, 12, 38, 12, 19, 54)),
-    @($mark, @(41, 19, 57, 54, 46, 54, 35.5, 31))
+    @($orange, @(0, 0, 48, 0, 64, 16, 64, 64, 0, 64)),
+    @($mark, @(24, 8, 8, 8, 8, 48, 24, 48, 24, 40, 16, 40, 16, 16, 24, 16)),
+    @($mark, @(40, 56, 56, 56, 56, 16, 40, 16, 40, 24, 48, 24, 48, 48, 40, 48)),
+    @($white, @($a, $a, $b, $a, $b, $b, $a, $b))
   )
   foreach ($shape in $shapes) {
     $xy = $shape[1]
@@ -32,6 +38,7 @@ function New-ArcSightBitmap([int]$size) {
 
   $orange.Dispose()
   $mark.Dispose()
+  $white.Dispose()
   $g.Dispose()
   return $bmp
 }

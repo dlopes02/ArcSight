@@ -27,6 +27,7 @@ import { ConverterPanel } from './components/ConverterPanel';
 import { ProfilesLeaderboard } from './components/ProfilesLeaderboard';
 import { VipLab } from './components/VipLab';
 import { HomeHub } from './components/HomeHub';
+import { LogoMark } from './components/LogoMark';
 import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 
 const Arena3D = lazy(() =>
@@ -290,10 +291,7 @@ export function App() {
           title={language === 'pt' ? 'Voltar ao início' : 'Back to home'}
         >
           <div className="brand-mark" aria-hidden="true">
-            <svg width="48" height="48" viewBox="0 0 64 64" fill="currentColor">
-              <path d="M24 8H8v40h16v-8h-8V16h8ZM40 56h16V16H40v8h8v24h-8Z" />
-              <path fill="#fff" d="M26 26h12v12H26Z" />
-            </svg>
+            <LogoMark size={56} />
           </div>
           <div>
             <div className="brand-title-row">

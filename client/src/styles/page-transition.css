@@ -1,0 +1,92 @@
+/* Page changes: the old page leaves one way, the new panels arrive from the other */
+:root {
+  --nav-dir: 1;
+  view-transition-name: none;
+}
+
+:root[data-nav-direction='back'] {
+  --nav-dir: -1;
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--nav-dir) * -40px));
+  }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--nav-dir) * 56px));
+  }
+}
+
+.main-content {
+  overflow-x: clip;
+  view-transition-name: page;
+}
+
+/* The orange line slides from the old tab to the new one */
+.main-nav .nav-pill-active::after {
+  view-transition-name: nav-line;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(nav-line) {
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+
+::view-transition-old(nav-line),
+::view-transition-new(nav-line) {
+  width: 100%;
+  height: 100%;
+}
+
+::view-transition-old(page) {
+  animation: page-leave 0.14s ease-in both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(page) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.hub-stack > *,
+.converter-stack > *,
+.viplab-stack > *,
+.analytics-stack > *,
+.arena-layout > *,
+.profiles-grid > *,
+.subtab-bar {
+  animation: panel-enter 0.42s cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+  animation-delay: 0.1s;
+}
+
+.hub-stack > :nth-child(2),
+.converter-stack > :nth-child(2),
+.viplab-stack > :nth-child(2),
+.analytics-stack > :nth-child(2),
+.arena-layout > :nth-child(2),
+.profiles-grid > :nth-child(2) {
+  animation-delay: 0.17s;
+}
+
+.hub-stack > :nth-child(n + 3),
+.converter-stack > :nth-child(n + 3),
+.viplab-stack > :nth-child(n + 3),
+.analytics-stack > :nth-child(n + 3),
+.profiles-grid > :nth-child(n + 3) {
+  animation-delay: 0.24s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-content * {
+    animation: none !important;
+  }
+}

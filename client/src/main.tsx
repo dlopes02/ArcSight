@@ -5,6 +5,7 @@ import { LanguageProvider } from './i18n/LanguageContext';
 import './styles/fonts.css';
 import './styles/global.css';
 import './styles/arena-viewport.css';
+import './styles/page-transition.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Crosshair,
@@ -12,6 +12,7 @@ import {
 import { useLanguage } from './i18n/LanguageContext';
 import { soundEngine } from './engine/sound';
 import { loadAppSettings, loadArenaSettings, saveAppSettings } from './utils/storage';
+import { runPageTransition } from './utils/pageTransition';
 import { WARMUP_PLAYLISTS, type WarmupPlaylist } from './domain/playlists';
 import {
   convertSensitivityApi,
@@ -46,10 +47,22 @@ import type {
 
 type ActiveTab = 'hub' | 'arena' | 'converter' | 'lab' | 'analytics';
 
+const TAB_ORDER: ActiveTab[] = ['hub', 'arena', 'converter', 'lab', 'analytics'];
+
 export function App() {
   const { language, setLanguage, t } = useLanguage();
   const [initialSettings] = useState(() => loadAppSettings());
-  const [activeTab, setActiveTab] = useState<ActiveTab>('hub');
+  const [activeTab, setActiveTabState] = useState<ActiveTab>('hub');
+  const currentTabRef = useRef<ActiveTab>('hub');
+  const setActiveTab = useCallback((tab: ActiveTab) => {
+    const previous = currentTabRef.current;
+    if (previous === tab) return;
+    currentTabRef.current = tab;
+    runPageTransition(
+      TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(previous) ? 'forward' : 'back',
+      () => setActiveTabState(tab)
+    );
+  }, []);
   const [lastMode, setLastMode] = useState<TrainingMode>(() => loadArenaSettings().mode);
   const [activePlaylist, setActivePlaylist] = useState<WarmupPlaylist | null>(null);
   const [playlistStepIdx, setPlaylistStepIdx] = useState(0);

@@ -25,7 +25,6 @@ export interface Translations {
     initErrorFallback: string;
     invalidSensDpi: string;
     loadingWebgl: string;
-    footerText: string;
   };
   gamesNotes: Record<string, string>;
   crosshairPresets: Record<string, string>;
@@ -275,8 +274,7 @@ export const translations: Record<Language, Translations> = {
       loadingEngine: 'A carregar o ArcSight...',
       initErrorFallback: 'Não foi possível iniciar o ArcSight.',
       invalidSensDpi: 'Indica uma sensibilidade positiva e um DPI entre 100 e 32000.',
-      loadingWebgl: 'A iniciar o motor 3D...',
-      footerText: 'Feito com Three.js, Pointer Lock API e Web Audio.'
+      loadingWebgl: 'A iniciar o motor 3D...'
     },
     gamesNotes: {
       valorant: 'FOV horizontal fixo em 103° (16:9).',
@@ -565,8 +563,7 @@ export const translations: Record<Language, Translations> = {
       loadingEngine: 'Loading ArcSight...',
       initErrorFallback: 'Could not start ArcSight.',
       invalidSensDpi: 'Enter a positive sensitivity and DPI between 100 and 32000.',
-      loadingWebgl: 'Starting the 3D engine...',
-      footerText: 'Built with Three.js, Pointer Lock API and Web Audio.'
+      loadingWebgl: 'Starting the 3D engine...'
     },
     gamesNotes: {
       valorant: 'Horizontal FOV locked at 103° (16:9).',

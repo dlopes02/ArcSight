@@ -528,7 +528,6 @@ export function App() {
 
       <footer className="footer">
         <div className="footer-left">
-          <span>{t.app.footerText}</span>
           <span className="footer-disclaimer">
             {language === 'pt'
               ? 'O ArcSight é um projeto independente, sem ligação à State Space Labs (Aimlabs), Riot Games ou Valve.'

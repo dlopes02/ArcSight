@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
+using ArcSightShared;
 
 namespace ArcSightLauncher
 {
@@ -74,9 +75,18 @@ namespace ArcSightLauncher
                 return 1;
             }
 
+            string profileDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ArcSight",
+                "AppProfile"
+            );
+            Directory.CreateDirectory(profileDir);
+
+            AppSession session = new AppSession(profileDir);
             Process serverProcess = null;
             try
             {
+                session.EnterGate();
                 bool alreadyRunning = IsPortOpen("::1", ServerPort) || IsPortOpen("127.0.0.1", ServerPort);
 
                 if (!alreadyRunning)
@@ -121,19 +131,13 @@ namespace ArcSightLauncher
                 if (browserExe == null)
                 {
                     Process.Start(new ProcessStartInfo(appUrl) { UseShellExecute = true });
+                    session.LeaveGate();
                     if (serverProcess != null)
                     {
                         serverProcess.WaitForExit();
                     }
                     return 0;
                 }
-
-                string profileDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "ArcSight",
-                    "AppProfile"
-                );
-                Directory.CreateDirectory(profileDir);
 
                 ProcessStartInfo appPsi = new ProcessStartInfo
                 {
@@ -146,11 +150,7 @@ namespace ArcSightLauncher
                     UseShellExecute = false
                 };
 
-                Process appProcess = Process.Start(appPsi);
-                if (appProcess != null)
-                {
-                    appProcess.WaitForExit();
-                }
+                session.OpenAndWaitUntilClosed(appPsi);
 
                 return 0;
             }
@@ -166,14 +166,8 @@ namespace ArcSightLauncher
             }
             finally
             {
-                try
-                {
-                    if (serverProcess != null && !serverProcess.HasExited)
-                    {
-                        serverProcess.Kill();
-                    }
-                }
-                catch { }
+                AppSession.StopServer(serverProcess);
+                session.Dispose();
             }
         }
 

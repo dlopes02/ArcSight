@@ -10,6 +10,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
+using ArcSightShared;
 
 namespace ArcSightStandalone
 {
@@ -72,24 +73,30 @@ namespace ArcSightStandalone
             Directory.CreateDirectory(dbDir);
             string dbPath = Path.Combine(dbDir, "arcsight.sqlite");
 
-            int chosenPort = DefaultPort;
-            bool reuseExistingServer = false;
+            string profileDir = Path.Combine(rootDataDir, "AppProfile");
+            Directory.CreateDirectory(profileDir);
 
-            if (IsPortOpen("::1", DefaultPort) || IsPortOpen("127.0.0.1", DefaultPort))
-            {
-                if (IsArcSightHealthy(DefaultPort))
-                {
-                    reuseExistingServer = true;
-                }
-                else
-                {
-                    chosenPort = FindFreeTcpPort();
-                }
-            }
-
+            AppSession session = new AppSession(profileDir);
             Process serverProcess = null;
             try
             {
+                session.EnterGate();
+
+                int chosenPort = DefaultPort;
+                bool reuseExistingServer = false;
+
+                if (IsPortOpen("::1", DefaultPort) || IsPortOpen("127.0.0.1", DefaultPort))
+                {
+                    if (IsArcSightHealthy(DefaultPort))
+                    {
+                        reuseExistingServer = true;
+                    }
+                    else
+                    {
+                        chosenPort = FindFreeTcpPort();
+                    }
+                }
+
                 if (!reuseExistingServer)
                 {
                     ProcessStartInfo serverPsi = new ProcessStartInfo
@@ -133,15 +140,13 @@ namespace ArcSightStandalone
                 if (browserExe == null)
                 {
                     Process.Start(new ProcessStartInfo(appUrl) { UseShellExecute = true });
+                    session.LeaveGate();
                     if (serverProcess != null)
                     {
                         serverProcess.WaitForExit();
                     }
                     return 0;
                 }
-
-                string profileDir = Path.Combine(rootDataDir, "AppProfile");
-                Directory.CreateDirectory(profileDir);
 
                 ProcessStartInfo appPsi = new ProcessStartInfo
                 {
@@ -154,11 +159,7 @@ namespace ArcSightStandalone
                     UseShellExecute = false
                 };
 
-                Process appProcess = Process.Start(appPsi);
-                if (appProcess != null)
-                {
-                    appProcess.WaitForExit();
-                }
+                session.OpenAndWaitUntilClosed(appPsi);
 
                 return 0;
             }
@@ -174,14 +175,8 @@ namespace ArcSightStandalone
             }
             finally
             {
-                try
-                {
-                    if (serverProcess != null && !serverProcess.HasExited)
-                    {
-                        serverProcess.Kill();
-                    }
-                }
-                catch { }
+                AppSession.StopServer(serverProcess);
+                session.Dispose();
             }
         }
 

@@ -70,8 +70,10 @@ jobs:
 
           if ($exists) {
             gh release upload $tag release/ArcSight_Pro.exe --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $tag --notes-file .github/release-notes.md
           } else {
             gh release create $tag release/ArcSight_Pro.exe `
               --title "ArcSight PRO $tag" `
-              --notes "Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro.exe** e abrir — não precisa de instalar Node.js nem clonar o repositório."
+              --notes-file .github/release-notes.md
           }

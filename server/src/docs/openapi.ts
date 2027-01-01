@@ -2,7 +2,7 @@ export const openApiSpec = {
   openapi: '3.0.3',
   info: {
     title: 'ArcSight API',
-    version: '1.0.0',
+    version: '1.1.0',
     description:
       'REST API for ArcSight — FPS Sensitivity Converter & 3D Aim Lab Simulator.'
   },

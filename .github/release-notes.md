@@ -1,6 +1,6 @@
 Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro.exe** e abrir: não precisas de instalar Node.js nem clonar o repositório.
 
-## Novidades (1 de janeiro de 2027)
+## Novidades da v1.1.0
 
 **Correções**
 - O programa já não abre com a mensagem "can't reach this page" quando é fechado e reaberto logo a seguir.

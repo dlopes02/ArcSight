@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Activity, Crosshair, Flame, ShieldCheck, TrendingUp, Zap } from 'lucide-react';
 import type { AimSession, TrainingMode } from '../types';
-import { RANKS, rankIndexFor, scorePer30s } from '../domain/rank';
+import { RANKS, rankAccuracy, rankIndexFor, scorePer30s } from '../domain/rank';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface AnalyticsDashboardProps {
@@ -19,15 +19,20 @@ export function computeBenchmarkInfo(sessions: AimSession[], pt = false) {
       rank: { name: pt ? 'SEM RANK' : 'UNRANKED', color: '#ccd4ee', minScore: 0 },
       nextRank: RANKS[0],
       avgScore: 0,
+      avgAccuracy: null,
       progressPct: 0
     };
   }
   const best = sessions
-    .map((s) => ({ per30s: scorePer30s(s.score, s.durationSec), accuracy: s.accuracy }))
+    .map((s) => ({
+      per30s: scorePer30s(s.score, s.durationSec),
+      mode: s.mode,
+      accuracy: s.accuracy
+    }))
     .sort((a, b) => b.per30s - a.per30s)
     .slice(0, 8);
   const avgScore = Math.round(best.reduce((sum, s) => sum + s.per30s, 0) / best.length);
-  const avgAccuracy = best.reduce((sum, s) => sum + s.accuracy, 0) / best.length;
+  const avgAccuracy = rankAccuracy(best);
 
   const rankIdx = rankIndexFor(avgScore, avgAccuracy);
   const rank = RANKS[rankIdx];
@@ -42,7 +47,7 @@ export function computeBenchmarkInfo(sessions: AimSession[], pt = false) {
             Math.round(((avgScore - rank.minScore) / Math.max(1, nextRank.minScore - rank.minScore)) * 100)
           )
         );
-  return { isUnranked: false, rank, nextRank, avgScore, progressPct };
+  return { isUnranked: false, rank, nextRank, avgScore, avgAccuracy, progressPct };
 }
 
 export function AnalyticsDashboard({
@@ -178,8 +183,8 @@ export function AnalyticsDashboard({
                     : `${pt ? 'Média das 8 melhores, por 30 s. A seguir:' : 'Average of your best 8, per 30 s. Next:'} ${benchmark.nextRank.name} (${benchmark.progressPct}%)${
                       benchmark.progressPct === 100
                         ? pt
-                          ? `, falta precisão de ${benchmark.nextRank.minAccuracy}%`
-                          : `, needs ${benchmark.nextRank.minAccuracy}% accuracy`
+                          ? `, falta precisão: ${(benchmark.avgAccuracy ?? 0).toFixed(1)}% de ${benchmark.nextRank.minAccuracy}%`
+                          : `, accuracy needed: ${(benchmark.avgAccuracy ?? 0).toFixed(1)}% of ${benchmark.nextRank.minAccuracy}%`
                         : ''
                     }`}
               </span>

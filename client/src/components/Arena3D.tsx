@@ -18,7 +18,7 @@ import {
 import { AimArenaEngine } from '../engine/AimArenaEngine';
 import { soundEngine, type HitSoundProfile, type WeaponProfile } from '../engine/sound';
 import { CROSSHAIR_PRESETS } from '../domain/proPresets';
-import { RANKS, rankIndexFor, scorePer30s } from '../domain/rank';
+import { RANKS, rankAccuracy, rankIndexFor, scorePer30s } from '../domain/rank';
 import { getShareUrl } from '../utils/shareUrl';
 import type { WarmupPlaylist } from '../domain/playlists';
 import {
@@ -421,7 +421,13 @@ export function Arena3D({
 
   const isInfinite = durationSec === 0;
   const effectiveDuration = isInfinite ? Math.max(Math.round(hud.elapsedSec ?? 0), 1) : durationSec;
-  const rank = RANKS[rankIndexFor(scorePer30s(hud.score, effectiveDuration), hud.accuracy)];
+  const rank =
+    RANKS[
+      rankIndexFor(
+        scorePer30s(hud.score, effectiveDuration),
+        rankAccuracy([{ mode, accuracy: hud.accuracy }])
+      )
+    ];
   const kps = (hud.hits / Math.max(effectiveDuration, 1)).toFixed(2);
 
   // Only these modes show one new target at a time; the others measure the time between hits

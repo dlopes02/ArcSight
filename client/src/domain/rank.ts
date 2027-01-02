@@ -1,3 +1,5 @@
+import type { TrainingMode } from '../types';
+
 export interface Rank {
   tier: string;
   name: string;
@@ -24,10 +26,20 @@ export function scorePer30s(score: number, durationSec: number): number {
   return (score / Math.max(durationSec || 30, 15)) * 30;
 }
 
-export function rankIndexFor(per30s: number, accuracy: number): number {
+// Here accuracy is the time on target, far lower than the share of shots that hit
+const FOLLOW_MODES: TrainingMode[] = ['tracking', 'strafetrack', 'switching'];
+
+/** Average accuracy of the rounds with shots, or null if there are none: then no rank requires it. */
+export function rankAccuracy(rounds: { mode: TrainingMode; accuracy: number }[]): number | null {
+  const shooting = rounds.filter((r) => !FOLLOW_MODES.includes(r.mode));
+  if (shooting.length === 0) return null;
+  return shooting.reduce((sum, r) => sum + r.accuracy, 0) / shooting.length;
+}
+
+export function rankIndexFor(per30s: number, accuracy: number | null): number {
   let idx = 0;
   RANKS.forEach((r, i) => {
-    if (per30s >= r.minScore && accuracy >= r.minAccuracy) idx = i;
+    if (per30s >= r.minScore && (accuracy === null || accuracy >= r.minAccuracy)) idx = i;
   });
   return idx;
 }

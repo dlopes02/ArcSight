@@ -8,6 +8,7 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 - As pontuações e perfis deixam de sumir do ecrã quando um valor é recusado.
 - O rank é igual no fim da ronda e nas estatísticas, e os recordes antigos já não se perdem.
 - O ajuste de sensibilidade só se aplica uma vez por ronda, e os valores MDV 133% foram corrigidos.
+- No conversor, o segundo zoom da AWP usa agora os 10° do jogo.
 - O programa só aceita ligações do próprio computador, e os links partilhados no Discord abrem o site.
 - O FOV da arena muda em toda a barra, também abaixo de 100° em janelas largas.
 - As extensões do browser deixaram de ser carregadas na janela do ArcSight, para não alterarem as cores nem abrirem outras páginas.
@@ -19,6 +20,7 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 - Counter-Strafe: parar e disparar logo a seguir dá mais 30% de pontos, e o resumo mostra o tempo entre parar e disparar.
 - Tracking, Strafe Track e Switching pontuam da mesma forma em qualquer taxa de atualização do monitor.
 - O ranking e o gráfico comparam pontos por 30 s, para rondas de 15, 30 e 60 s serem comparáveis.
+- No rank, a precisão mínima só conta os modos de disparar: Tracking, Strafe Track e Switching ficam de fora.
 - O radar de mira só mostra valores medidos nas tuas rondas, e a consistência passou a ser real.
 - A arena lembra-se do último modo ao trocar de página, e os botões do resumo só ficam ativos quando paras de clicar no fim da ronda.
 

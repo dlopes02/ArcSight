@@ -27,6 +27,7 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 - Novo logo e novo ícone: um rato de jogo com mira.
 - Transições suaves ao trocar de página.
 - Menu reorganizado pela ordem de uso: Conversor, Arena 3D, Estatísticas e Hardware.
+- As paredes dos dois lados da arena têm agora a mesma cor.
 - O FOV da arena ajusta-se agora por baixo da própria arena.
 - Novo bloco no Conversor para treinar logo com a tua sensibilidade, sem converter nada.
 - O modo de tempo infinito é só para treinar: não mostra pontos nem rank.

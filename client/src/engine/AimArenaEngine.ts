@@ -115,6 +115,26 @@ const THEME_PALETTES: Record<
   }
 };
 
+/**
+ * Same material, lit as if it were on the opposite side of the room. The key light comes from the
+ * right, so the right wall would otherwise be much darker than the left one.
+ */
+function createMirroredMaterial(source: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const material = source.clone();
+  const lights = THREE.ShaderChunk.lights_fragment_begin.replace(
+    /vec3 geometryClearcoatNormal/,
+    `vec3 sideAxis = normalize( ( viewMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );
+geometryPosition -= 2.0 * ( dot( geometryPosition, sideAxis ) + cameraPosition.x ) * sideAxis;
+geometryNormal = reflect( geometryNormal, sideAxis );
+geometryViewDir = reflect( geometryViewDir, sideAxis );
+vec3 geometryClearcoatNormal`
+  );
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', lights);
+  };
+  return material;
+}
+
 interface PeekSpot {
   /** Feet of the target while hidden */
   hidden: THREE.Vector3;
@@ -208,6 +228,7 @@ export class AimArenaEngine {
     roughness: 0.85,
     metalness: 0.15
   });
+  private rightWallMaterial = createMirroredMaterial(this.wallMaterial);
   private bottomStripMat = new THREE.MeshBasicMaterial({ color: 0x00f5d4 });
   private topStripMat = new THREE.MeshBasicMaterial({ color: 0xff4655 });
   private ambientLight: THREE.AmbientLight | null = null;
@@ -332,7 +353,7 @@ export class AimArenaEngine {
     leftWall.position.set(-26, 15, -12);
     this.scene.add(leftWall);
 
-    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 30), this.wallMaterial);
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 30), this.rightWallMaterial);
     rightWall.rotation.y = -Math.PI / 2;
     rightWall.position.set(26, 15, -12);
     this.scene.add(rightWall);
@@ -426,6 +447,8 @@ export class AimArenaEngine {
       this.rebuildFloorGrid(p.floorGridMain, p.floorGridSub);
       this.rebuildFrameGrid(p.wallGridBase, p.wallGridCenter);
     }
+
+    this.rightWallMaterial.color.copy(this.wallMaterial.color);
 
     if (this.config.targetColor) {
       const tgtCol = new THREE.Color(this.config.targetColor);
@@ -1452,6 +1475,7 @@ export class AimArenaEngine {
     this.coverGeometry.dispose();
     this.particleGeometry.dispose();
     this.wallMaterial.dispose();
+    this.rightWallMaterial.dispose();
     this.bottomStripMat.dispose();
     this.topStripMat.dispose();
     this.targetMaterial.dispose();

@@ -21,7 +21,22 @@ import {
 const isGitHubPages =
   typeof window !== 'undefined' && window.location.hostname.endsWith('github.io');
 
-let useStandaloneFallback = isGitHubPages;
+class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
+
+// Decided once, when the app opens. A request refused later must show its error instead of
+// silently moving the user's scores and profiles to the browser storage.
+const hasServer: Promise<boolean> = isGitHubPages
+  ? Promise.resolve(false)
+  : fetch('/api/health')
+      .then((res) => res.ok && (res.headers.get('content-type') ?? '').includes('json'))
+      .catch(() => false);
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -37,19 +52,19 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     } catch {
       // ignore json parse error
     }
-    throw new Error(message);
+    throw new ApiError(message, response.status);
   }
 
   return (await response.json()) as T;
 }
 
 export async function fetchGames(): Promise<GameDefinition[]> {
-  if (useStandaloneFallback) return STANDALONE_GAMES;
+  if (!(await hasServer)) return STANDALONE_GAMES;
   try {
     const data = await request<{ games: GameDefinition[] }>('/api/games');
     return data.games;
   } catch {
-    useStandaloneFallback = true;
+    // Same list
     return STANDALONE_GAMES;
   }
 }
@@ -61,27 +76,22 @@ export async function convertSensitivityApi(payload: {
   sourceDpi: number;
   targetDpi: number;
 }): Promise<ConvertResult> {
-  if (useStandaloneFallback) return convertSensitivityLocal(payload);
+  if (!(await hasServer)) return convertSensitivityLocal(payload);
   try {
     return await request<ConvertResult>('/api/convert', {
       method: 'POST',
       body: JSON.stringify(payload)
     });
   } catch {
-    useStandaloneFallback = true;
+    // Same formula, and it explains which value is invalid
     return convertSensitivityLocal(payload);
   }
 }
 
 export async function fetchProfiles(): Promise<SetupProfile[]> {
-  if (useStandaloneFallback) return getLocalProfiles();
-  try {
-    const data = await request<{ profiles: SetupProfile[] }>('/api/profiles');
-    return data.profiles;
-  } catch {
-    useStandaloneFallback = true;
-    return getLocalProfiles();
-  }
+  if (!(await hasServer)) return getLocalProfiles();
+  const data = await request<{ profiles: SetupProfile[] }>('/api/profiles');
+  return data.profiles;
 }
 
 export async function createProfile(payload: {
@@ -94,54 +104,39 @@ export async function createProfile(payload: {
   fov: number;
   crosshair: CrosshairConfig;
 }): Promise<SetupProfile> {
-  if (useStandaloneFallback) return createLocalProfile(payload);
-  try {
-    const data = await request<{ profile: SetupProfile }>('/api/profiles', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    return data.profile;
-  } catch {
-    useStandaloneFallback = true;
-    return createLocalProfile(payload);
-  }
+  if (!(await hasServer)) return createLocalProfile(payload);
+  const data = await request<{ profile: SetupProfile }>('/api/profiles', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  return data.profile;
 }
 
 export async function deleteProfile(id: number): Promise<void> {
-  if (useStandaloneFallback) {
+  if (!(await hasServer)) {
     deleteLocalProfile(id);
     return;
   }
   try {
     await request<{ deleted: boolean }>(`/api/profiles/${id}`, { method: 'DELETE' });
-  } catch {
-    useStandaloneFallback = true;
-    deleteLocalProfile(id);
+  } catch (error) {
+    // Already deleted, for example in another window
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
   }
 }
 
 export async function fetchLeaderboard(mode: TrainingMode): Promise<AimSession[]> {
-  if (useStandaloneFallback) return getLocalLeaderboard(mode);
-  try {
-    const data = await request<{ entries: AimSession[] }>(
-      `/api/leaderboard?mode=${encodeURIComponent(mode)}`
-    );
-    return data.entries;
-  } catch {
-    useStandaloneFallback = true;
-    return getLocalLeaderboard(mode);
-  }
+  if (!(await hasServer)) return getLocalLeaderboard(mode);
+  const data = await request<{ entries: AimSession[] }>(
+    `/api/leaderboard?mode=${encodeURIComponent(mode)}`
+  );
+  return data.entries;
 }
 
 export async function fetchAllSessions(): Promise<AimSession[]> {
-  if (useStandaloneFallback) return getAllLocalSessions();
-  try {
-    const data = await request<{ sessions: AimSession[] }>('/api/sessions');
-    return data.sessions;
-  } catch {
-    useStandaloneFallback = true;
-    return getAllLocalSessions();
-  }
+  if (!(await hasServer)) return getAllLocalSessions();
+  const data = await request<{ sessions: AimSession[] }>('/api/sessions');
+  return data.sessions;
 }
 
 export async function saveAimSession(payload: {
@@ -159,15 +154,10 @@ export async function saveAimSession(payload: {
   durationSec: number;
   telemetry?: SessionTelemetry;
 }): Promise<AimSession> {
-  if (useStandaloneFallback) return saveLocalAimSession(payload);
-  try {
-    const data = await request<{ session: AimSession }>('/api/sessions', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    return data.session;
-  } catch {
-    useStandaloneFallback = true;
-    return saveLocalAimSession(payload);
-  }
+  if (!(await hasServer)) return saveLocalAimSession(payload);
+  const data = await request<{ session: AimSession }>('/api/sessions', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  return data.session;
 }

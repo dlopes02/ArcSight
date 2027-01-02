@@ -13,6 +13,11 @@ const DB_PATH =
 const db = createDatabase(DB_PATH, true);
 const app = createApp(db);
 
-app.listen(PORT, () => {
+// This computer only: "localhost" can resolve to either address, so listen on both
+app.listen(PORT, '127.0.0.1', (error) => {
+  if (error) throw error;
   console.log(`ArcSight API listening on http://localhost:${PORT}`);
+});
+app.listen(PORT, '::1', (error) => {
+  if (error) console.warn(`IPv6 loopback not available: ${error.message}`);
 });

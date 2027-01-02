@@ -1,31 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Activity, Crosshair, Flame, ShieldCheck, TrendingUp, Zap } from 'lucide-react';
 import type { AimSession, TrainingMode } from '../types';
+import { RANKS, rankIndexFor, scorePer30s } from '../domain/rank';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface AnalyticsDashboardProps {
   sessions: AimSession[];
   currentCm360: number;
   currentGameShort: string;
-  onApplyAutoSens: (cmDeltaPct: number) => void;
+  onApplyAutoSens: (targetCm360: number) => void;
   onStartAutoSensTest: () => void;
 }
-
-interface BenchmarkRank {
-  name: string;
-  color: string;
-  minScore: number;
-}
-
-const RANKS: BenchmarkRank[] = [
-  { name: 'BRONZE', color: '#b5764a', minScore: 0 },
-  { name: 'SILVER', color: '#c5c9c7', minScore: 22000 },
-  { name: 'GOLD', color: '#e8c46a', minScore: 32000 },
-  { name: 'PLATINUM', color: '#9fe3e6', minScore: 42000 },
-  { name: 'EMERALD', color: '#84b082', minScore: 52000 },
-  { name: 'DIAMOND', color: '#92bcea', minScore: 60000 },
-  { name: 'CHALLENGER', color: '#ff9a4a', minScore: 70000 }
-];
 
 export function computeBenchmarkInfo(sessions: AimSession[], pt = false) {
   if (sessions.length === 0) {
@@ -37,16 +22,14 @@ export function computeBenchmarkInfo(sessions: AimSession[], pt = false) {
       progressPct: 0
     };
   }
-  const topScores = [...sessions]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8)
-    .map((s) => s.score);
-  const avgScore = Math.round(topScores.reduce((a, b) => a + b, 0) / topScores.length);
+  const best = sessions
+    .map((s) => ({ per30s: scorePer30s(s.score, s.durationSec), accuracy: s.accuracy }))
+    .sort((a, b) => b.per30s - a.per30s)
+    .slice(0, 8);
+  const avgScore = Math.round(best.reduce((sum, s) => sum + s.per30s, 0) / best.length);
+  const avgAccuracy = best.reduce((sum, s) => sum + s.accuracy, 0) / best.length;
 
-  let rankIdx = 0;
-  for (let i = 0; i < RANKS.length; i++) {
-    if (avgScore >= RANKS[i].minScore) rankIdx = i;
-  }
+  const rankIdx = rankIndexFor(avgScore, avgAccuracy);
   const rank = RANKS[rankIdx];
   const nextRank = RANKS[Math.min(RANKS.length - 1, rankIdx + 1)];
   const progressPct =
@@ -72,7 +55,6 @@ export function AnalyticsDashboard({
   const { language } = useLanguage();
   const pt = language === 'pt';
   const [filterMode, setFilterMode] = useState<'all' | TrainingMode>('all');
-  const [appliedDelta, setAppliedDelta] = useState<number | null>(null);
 
   const benchmark = useMemo(() => computeBenchmarkInfo(sessions, pt), [sessions, pt]);
 
@@ -80,7 +62,7 @@ export function AnalyticsDashboard({
     const byModes = (modes: TrainingMode[], fallback = 48) => {
       const list = sessions.filter((s) => modes.includes(s.mode));
       if (list.length === 0) return fallback;
-      const best = Math.max(...list.map((s) => s.score));
+      const best = Math.max(...list.map((s) => scorePer30s(s.score, s.durationSec)));
       return Math.min(100, Math.max(20, Math.round((best / 72000) * 100)));
     };
     const avgAcc =
@@ -143,6 +125,10 @@ export function AnalyticsDashboard({
     .join(' ');
 
   const tel = latestWithTelemetry?.telemetry;
+  // The advice is about the sensitivity used in that round, so it can only be applied once
+  const advisedCm =
+    (latestWithTelemetry?.cmPer360 ?? 0) * (1 + (tel?.suggestedCmDeltaPct ?? 0) / 100);
+  const adviceApplied = advisedCm > 0 && Math.abs(currentCm360 / advisedCm - 1) < 0.005;
   const hasTargetTimes = (latestWithTelemetry?.avgReactionMs ?? 0) > 0;
   const totalErr = (tel?.overshoots ?? 0) + (tel?.undershoots ?? 0);
   const overPct = totalErr > 0 ? Math.round(((tel?.overshoots ?? 0) / totalErr) * 100) : 50;
@@ -166,7 +152,7 @@ export function AnalyticsDashboard({
                   ? pt
                     ? 'Completa a 1ª sessão para obter rank'
                     : 'Complete your 1st session to get ranked'
-                  : `${pt ? 'Média das 8 melhores. A seguir:' : 'Average of your best 8. Next:'} ${benchmark.nextRank.name} (${benchmark.progressPct}%)`}
+                  : `${pt ? 'Média das 8 melhores, por 30 s. A seguir:' : 'Average of your best 8, per 30 s. Next:'} ${benchmark.nextRank.name} (${benchmark.progressPct}%)`}
               </span>
             </div>
           </div>
@@ -305,7 +291,7 @@ export function AnalyticsDashboard({
                   const y = 118 - (s.score / maxChartScore) * 96;
                   return (
                     <circle key={s.id} cx={x} cy={y} r="3.8" fill="#ffe08a" stroke="#0a1230" strokeWidth="1.5">
-                      <title>{`${s.mode.toUpperCase()}: ${s.score} pts (${s.accuracy}%)`}</title>
+                      <title>{`${s.mode.toUpperCase()}: ${s.score} pts, ${s.durationSec} s (${s.accuracy}%)`}</title>
                     </circle>
                   );
                 })}
@@ -394,12 +380,10 @@ export function AnalyticsDashboard({
                 <button
                   type="button"
                   className="btn-primary"
-                  onClick={() => {
-                    onApplyAutoSens(tel.suggestedCmDeltaPct);
-                    setAppliedDelta(tel.suggestedCmDeltaPct);
-                  }}
+                  disabled={adviceApplied}
+                  onClick={() => onApplyAutoSens(advisedCm)}
                 >
-                  {appliedDelta !== null
+                  {adviceApplied
                     ? pt ? 'Sensibilidade ajustada' : 'Sensitivity Adjusted!'
                     : pt
                       ? `Aplicar ajuste (${tel.suggestedCmDeltaPct > 0 ? '+8% cm/360' : '-8% cm/360'})`

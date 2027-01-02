@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
-using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -13,7 +12,7 @@ namespace ArcSightLauncher
 {
     internal static class Program
     {
-        private const int ServerPort = 3001;
+        private const int DefaultPort = 3001;
 
         // Messages follow the Windows display language: Portuguese or English
         private static string L(string en, string pt)
@@ -87,7 +86,14 @@ namespace ArcSightLauncher
             try
             {
                 session.EnterGate();
-                bool alreadyRunning = IsPortOpen("::1", ServerPort) || IsPortOpen("127.0.0.1", ServerPort);
+                int serverPort = DefaultPort;
+                bool alreadyRunning = false;
+                if (AppSession.IsPortOpen(DefaultPort))
+                {
+                    alreadyRunning = AppSession.IsArcSightHealthy(DefaultPort);
+                    // Another program is using the port
+                    if (!alreadyRunning) serverPort = AppSession.FindFreeTcpPort();
+                }
 
                 if (!alreadyRunning)
                 {
@@ -100,7 +106,7 @@ namespace ArcSightLauncher
                         UseShellExecute = false,
                         WindowStyle = ProcessWindowStyle.Hidden
                     };
-                    serverPsi.EnvironmentVariables["PORT"] = ServerPort.ToString();
+                    serverPsi.EnvironmentVariables["PORT"] = serverPort.ToString();
 
                     serverProcess = Process.Start(serverPsi);
                     if (serverProcess == null)
@@ -114,10 +120,10 @@ namespace ArcSightLauncher
                         return 1;
                     }
 
-                    if (!WaitForServer(15000))
+                    if (!AppSession.WaitForServer(serverProcess, serverPort, 45000))
                     {
                         MessageBox.Show(
-                            L("ArcSight local server did not respond on port ", "O servidor local do ArcSight não respondeu na porta ") + ServerPort + ".",
+                            L("ArcSight local server did not respond on port ", "O servidor local do ArcSight não respondeu na porta ") + serverPort + ".",
                             "ArcSight",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error
@@ -126,7 +132,7 @@ namespace ArcSightLauncher
                     }
                 }
 
-                string appUrl = "http://localhost:" + ServerPort;
+                string appUrl = "http://localhost:" + serverPort;
                 string browserExe = FindDesktopWebViewHost();
                 if (browserExe == null)
                 {
@@ -387,42 +393,6 @@ namespace ArcSightLauncher
                 }
             }
             return null;
-        }
-
-        private static bool WaitForServer(int timeoutMs)
-        {
-            int attempts = timeoutMs / 150;
-            for (int i = 0; i < attempts; i++)
-            {
-                if (IsPortOpen("::1", ServerPort) || IsPortOpen("127.0.0.1", ServerPort))
-                {
-                    return true;
-                }
-                Thread.Sleep(150);
-            }
-            return false;
-        }
-
-        private static bool IsPortOpen(string host, int port)
-        {
-            try
-            {
-                AddressFamily family = host.Contains(":")
-                    ? AddressFamily.InterNetworkV6
-                    : AddressFamily.InterNetwork;
-                using (TcpClient client = new TcpClient(family))
-                {
-                    IAsyncResult res = client.BeginConnect(host, port, null, null);
-                    bool success = res.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(150));
-                    if (!success) return false;
-                    client.EndConnect(res);
-                    return true;
-                }
-            }
-            catch
-            {
-                return false;
-            }
         }
     }
 }

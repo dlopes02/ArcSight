@@ -3,6 +3,7 @@ import { Zap, Monitor, Share2, Check, RotateCcw } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { Translations } from '../i18n/translations';
 import { soundEngine } from '../engine/sound';
+import { getShareUrl } from '../utils/shareUrl';
 
 type ReflexState = 'idle' | 'waiting' | 'ready' | 'too-soon' | 'result';
 
@@ -105,17 +106,13 @@ export function VipLab() {
   const handleShareReflexDiscord = async () => {
     if (!bestMs || !avgMs) return;
     const rank = getReflexRank(avgMs, t.viplab.ranks);
-    const url =
-      typeof window !== 'undefined' && window.location.href.startsWith('http')
-        ? window.location.href
-        : 'https://dlopes02.github.io/arcsight/';
     const msg = t.viplab.discordText({
       rankLabel: rank.label,
       bestMs,
       count: historyMs.length,
       avgMs,
       monitorHz: monitorHz ?? 60,
-      url
+      url: getShareUrl()
     });
 
     try {

@@ -21,12 +21,23 @@ export const SCOPE_PRESETS: ScopePreset[] = [
   { id: 'cod-ads', label: 'COD / Warzone ADS', gameId: 'cod', adsFov: 78, hipFov: 120, defaultMultiplier: 1.0 }
 ];
 
+// MDV 133% matches the edge of a 4:3 screen. Where that edge falls depends on how each game
+// measures its FOV: horizontal 16:9 (most), horizontal 4:3 (CS2, Apex) or vertical (R6).
+const EDGE_4_3_BY_GAME: Record<string, number> = { cs2: 1, apex: 1, r6: 4 / 3 };
+const EDGE_4_3_DEFAULT = 0.75;
+
+/** CS2 zoom_sensitivity_ratio that feels 1:1 on the AWP's first zoom. */
+export const CS2_ZOOM_RATIO_1_1 = 0.8189;
+/** At ratio 1, CS2 scales the sensitivity by zoomed FOV / normal FOV. */
+export const CS2_AWP_FOV_RATIO = 40 / 90;
+
 const toRad = (deg: number) => (deg * Math.PI) / 180;
 
 export function computeAdsMultiplier(
   hipFovDeg: number,
   adsFovDeg: number,
-  method: MdvMethod
+  method: MdvMethod,
+  gameId: string
 ): number {
   const safeHip = Math.max(20, Math.min(150, hipFovDeg));
   const safeAds = Math.max(5, Math.min(safeHip, adsFovDeg));
@@ -34,7 +45,7 @@ export function computeAdsMultiplier(
   if (method === 'mdv0') {
     return Math.tan(toRad(safeAds / 2)) / Math.tan(toRad(safeHip / 2));
   }
-  const k = 1.3333;
+  const k = EDGE_4_3_BY_GAME[gameId] ?? EDGE_4_3_DEFAULT;
   return Math.atan(k * Math.tan(toRad(safeAds / 2))) / Math.atan(k * Math.tan(toRad(safeHip / 2)));
 }
 

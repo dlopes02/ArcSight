@@ -122,16 +122,20 @@ export function App() {
     }
   }, []);
 
+  const leaderboardRequestRef = useRef(0);
   const loadLeaderboard = useCallback(async (mode: TrainingMode) => {
+    // A slow reply for the previous mode must not replace the current one
+    const requestId = ++leaderboardRequestRef.current;
     setLoadingLeaderboard(true);
     try {
       const [data, sessions] = await Promise.all([fetchLeaderboard(mode), fetchAllSessions()]);
+      if (requestId !== leaderboardRequestRef.current) return;
       setLeaderboard(data);
       setAllSessions(sessions);
     } catch {
       // keep existing leaderboard
     } finally {
-      setLoadingLeaderboard(false);
+      if (requestId === leaderboardRequestRef.current) setLoadingLeaderboard(false);
     }
   }, []);
 
@@ -160,7 +164,8 @@ export function App() {
   // Recalculate conversion
   useEffect(() => {
     if (games.length === 0) return;
-    if (sourceSens <= 0 || sourceDpi < 100 || targetDpi < 100) {
+    const validDpi = (dpi: number) => dpi >= 100 && dpi <= 32000;
+    if (sourceSens <= 0 || sourceSens > 1000 || !validDpi(sourceDpi) || !validDpi(targetDpi)) {
       setConvertError(t.app.invalidSensDpi);
       return;
     }
@@ -243,8 +248,12 @@ export function App() {
   };
 
   const handleDeleteProfile = async (id: number) => {
-    await deleteProfile(id);
-    setProfiles((prev) => prev.filter((p) => p.id !== id));
+    try {
+      await deleteProfile(id);
+      setProfiles((prev) => prev.filter((p) => p.id !== id));
+    } catch {
+      await loadProfiles();
+    }
   };
 
   const handleToggleAmbient = () => {
@@ -270,9 +279,10 @@ export function App() {
     soundEngine.setAmbientVolume(clamped);
   };
 
-  const handleApplyAutoSens = (cmDeltaPct: number) => {
-    const factor = 1 / (1 + cmDeltaPct / 100);
-    setSourceSens((prev) => Math.max(0.01, Math.round(prev * factor * 10000) / 10000));
+  const handleApplyAutoSens = (targetCm360: number) => {
+    if (!conversion || targetCm360 <= 0) return;
+    const factor = conversion.cmPer360 / targetCm360;
+    setSourceSens((prev) => Math.max(0.0001, Math.round(prev * factor * 10000) / 10000));
   };
 
   const handleStartPlaylist = (playlist: WarmupPlaylist) => {

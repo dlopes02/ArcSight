@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { PRO_GAME_BADGES, PRO_PLAYER_PRESETS } from '../domain/proPresets';
 import {
+  CS2_AWP_FOV_RATIO,
+  CS2_ZOOM_RATIO_1_1,
   SCOPE_PRESETS,
   computeAdsMultiplier,
   getAspectRatioNote,
@@ -377,7 +379,14 @@ export function ConverterPanel({
 
           {conversion && (
             <>
-              <div className="metrics-grid">
+              <div
+                className="metrics-grid"
+                style={
+                  targetGame?.id === 'cs2'
+                    ? undefined
+                    : { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }
+                }
+              >
                 <div className="metric-box">
                   <span className="metric-label">{t.converter.dist360}</span>
                   <strong className="metric-val">{conversion.cmPer360} cm</strong>
@@ -394,13 +403,16 @@ export function ConverterPanel({
                     {t.converter.sourcePrefix}: {conversion.sourceEdpi}
                   </small>
                 </div>
-                <div className="metric-box">
-                  <span className="metric-label">{t.converter.adsLabel}</span>
-                  <strong className="metric-val">0.8189x</strong>
-                  <small>
-                    {(conversion.cmPer360 / 0.8189).toFixed(1)} {t.converter.cmZoomed}
-                  </small>
-                </div>
+                {targetGame?.id === 'cs2' && (
+                  <div className="metric-box">
+                    <span className="metric-label">{t.converter.adsLabel}</span>
+                    <strong className="metric-val">{CS2_ZOOM_RATIO_1_1}x</strong>
+                    <small>
+                      {(conversion.cmPer360 / (CS2_ZOOM_RATIO_1_1 * CS2_AWP_FOV_RATIO)).toFixed(1)}{' '}
+                      {t.converter.cmZoomed}
+                    </small>
+                  </div>
+                )}
               </div>
 
               <div className="mousepad-meter">
@@ -634,7 +646,7 @@ export function ConverterPanel({
 
         {(() => {
           const scope = SCOPE_PRESETS.find((s) => s.id === selectedScopeId) ?? SCOPE_PRESETS[0];
-          const mult = computeAdsMultiplier(scope.hipFov, scope.adsFov, mdvMethod);
+          const mult = computeAdsMultiplier(scope.hipFov, scope.adsFov, mdvMethod, scope.gameId);
           const adsCm = conversion ? conversion.cmPer360 / mult : 0;
           const aspectNote = getAspectRatioNote(aspectMode);
           return (

@@ -346,11 +346,15 @@ function getAllLocalSessionsRaw(): AimSession[] {
   }
 }
 
-export function getLocalLeaderboard(mode: TrainingMode): AimSession[] {
-  return getAllLocalSessionsRaw()
+function topSessions(sessions: AimSession[], mode: TrainingMode): AimSession[] {
+  return sessions
     .filter((s) => s.mode === mode)
     .sort((a, b) => b.score - a.score || b.accuracy - a.accuracy)
     .slice(0, 10);
+}
+
+export function getLocalLeaderboard(mode: TrainingMode): AimSession[] {
+  return topSessions(getAllLocalSessionsRaw(), mode);
 }
 
 export function saveLocalAimSession(payload: {
@@ -374,7 +378,12 @@ export function saveLocalAimSession(payload: {
     ...payload,
     createdAt: new Date().toISOString()
   };
-  const next = [created, ...list].slice(0, 100);
+  // Keep the latest rounds, plus each mode's Top 10 however old it is
+  const all = [created, ...list];
+  const records = new Set(
+    [...new Set(all.map((s) => s.mode))].flatMap((mode) => topSessions(all, mode))
+  );
+  const next = all.filter((s, idx) => idx < 500 || records.has(s));
   try {
     localStorage.setItem(SESSIONS_KEY, JSON.stringify(next));
   } catch {

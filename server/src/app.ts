@@ -12,7 +12,8 @@ const __dirname = path.dirname(__filename);
 export function createApp(db: DatabaseSync): Express {
   const app = express();
 
-  app.use(cors());
+  // Other websites open in the browser must not read the local scores and profiles
+  app.use(cors({ origin: /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/ }));
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api', createApiRouter(db));

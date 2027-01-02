@@ -5,6 +5,10 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 **Correções**
 - O programa já não abre com a mensagem "can't reach this page" quando é fechado e reaberto logo a seguir.
 - Os tempos em ms da arena estão certos: a espera antes de começar e as pausas já não contam, e com vários alvos mede-se o tempo por alvo.
+- As pontuações e perfis deixam de sumir do ecrã quando um valor é recusado.
+- O rank é igual no fim da ronda e nas estatísticas, e os recordes antigos já não se perdem.
+- O ajuste de sensibilidade só se aplica uma vez por ronda, e os valores MDV 133% foram corrigidos.
+- O programa só aceita ligações do próprio computador, e os links partilhados no Discord abrem o site.
 - As extensões do browser deixaram de ser carregadas na janela do ArcSight, para não alterarem as cores nem abrirem outras páginas.
 
 **Aspeto**

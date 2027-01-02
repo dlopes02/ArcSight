@@ -117,9 +117,9 @@ export function parseCs2CrosshairCommand(raw: string): Partial<CrosshairConfig> 
 
 export function exportCs2CrosshairCommand(cfg: CrosshairConfig): string {
   const clean = cfg.color.replace('#', '').padEnd(6, 'f');
-  const r = parseInt(clean.slice(0, 2), 16) || 0;
-  const g = parseInt(clean.slice(2, 4), 16) || 245;
-  const b = parseInt(clean.slice(4, 6), 16) || 212;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
   return [
     `cl_crosshairsize ${(cfg.size / 2).toFixed(1)}`,
     `cl_crosshairthickness ${(cfg.thickness / 2).toFixed(1)}`,

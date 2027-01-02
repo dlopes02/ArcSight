@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -68,6 +70,71 @@ namespace ArcSightShared
                 }
                 while (IsProfileInUse());
             }
+        }
+
+        // An open port is not enough: the window must only open once ArcSight itself answers
+        public static bool WaitForServer(Process server, int port, int timeoutMs)
+        {
+            Stopwatch waiting = Stopwatch.StartNew();
+            while (waiting.ElapsedMilliseconds < timeoutMs)
+            {
+                if (IsPortOpen(port) && IsArcSightHealthy(port)) return true;
+                if (server.HasExited) return false;
+                Thread.Sleep(100);
+            }
+            return false;
+        }
+
+        public static bool IsArcSightHealthy(int port)
+        {
+            try
+            {
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/health");
+                req.Proxy = null;
+                req.Timeout = 2000;
+                req.ReadWriteTimeout = 2000;
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                using (System.IO.StreamReader reader = new System.IO.StreamReader(resp.GetResponseStream()))
+                {
+                    return resp.StatusCode == HttpStatusCode.OK && reader.ReadToEnd().Contains("arcsight-api");
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool IsPortOpen(int port)
+        {
+            return CanConnect(IPAddress.Loopback, port) || CanConnect(IPAddress.IPv6Loopback, port);
+        }
+
+        private static bool CanConnect(IPAddress address, int port)
+        {
+            try
+            {
+                using (TcpClient client = new TcpClient(address.AddressFamily))
+                {
+                    IAsyncResult res = client.BeginConnect(address, port, null, null);
+                    if (!res.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(150))) return false;
+                    client.EndConnect(res);
+                    return true;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static int FindFreeTcpPort()
+        {
+            TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            listener.Stop();
+            return port;
         }
 
         public static void StopServer(Process server)

@@ -3,8 +3,6 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.IO.Compression;
-using System.Net;
-using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -85,15 +83,15 @@ namespace ArcSightStandalone
                 int chosenPort = DefaultPort;
                 bool reuseExistingServer = false;
 
-                if (IsPortOpen("::1", DefaultPort) || IsPortOpen("127.0.0.1", DefaultPort))
+                if (AppSession.IsPortOpen(DefaultPort))
                 {
-                    if (IsArcSightHealthy(DefaultPort))
+                    if (AppSession.IsArcSightHealthy(DefaultPort))
                     {
                         reuseExistingServer = true;
                     }
                     else
                     {
-                        chosenPort = FindFreeTcpPort();
+                        chosenPort = AppSession.FindFreeTcpPort();
                     }
                 }
 
@@ -123,7 +121,7 @@ namespace ArcSightStandalone
                         return 1;
                     }
 
-                    if (!WaitForServer(chosenPort, 15000))
+                    if (!AppSession.WaitForServer(serverProcess, chosenPort, 45000))
                     {
                         MessageBox.Show(
                             L("ArcSight local server did not respond on port ", "O servidor local do ArcSight não respondeu na porta ") + chosenPort + ".",
@@ -330,34 +328,6 @@ namespace ArcSightStandalone
             catch { }
         }
 
-        private static bool IsArcSightHealthy(int port)
-        {
-            try
-            {
-                HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/health");
-                req.Method = "GET";
-                req.Timeout = 1000;
-                req.ReadWriteTimeout = 1000;
-                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
-                {
-                    return resp.StatusCode == HttpStatusCode.OK;
-                }
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static int FindFreeTcpPort()
-        {
-            TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
-            listener.Start();
-            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-            listener.Stop();
-            return port;
-        }
-
         private static string FindDesktopWebViewHost()
         {
             string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
@@ -381,42 +351,6 @@ namespace ArcSightStandalone
                 }
             }
             return null;
-        }
-
-        private static bool WaitForServer(int port, int timeoutMs)
-        {
-            int attempts = timeoutMs / 150;
-            for (int i = 0; i < attempts; i++)
-            {
-                if (IsPortOpen("::1", port) || IsPortOpen("127.0.0.1", port))
-                {
-                    return true;
-                }
-                Thread.Sleep(150);
-            }
-            return false;
-        }
-
-        private static bool IsPortOpen(string host, int port)
-        {
-            try
-            {
-                AddressFamily family = host.Contains(":")
-                    ? AddressFamily.InterNetworkV6
-                    : AddressFamily.InterNetwork;
-                using (TcpClient client = new TcpClient(family))
-                {
-                    IAsyncResult res = client.BeginConnect(host, port, null, null);
-                    bool success = res.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(150));
-                    if (!success) return false;
-                    client.EndConnect(res);
-                    return true;
-                }
-            }
-            catch
-            {
-                return false;
-            }
         }
     }
 }

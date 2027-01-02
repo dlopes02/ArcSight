@@ -18,6 +18,8 @@ import {
 import { AimArenaEngine } from '../engine/AimArenaEngine';
 import { soundEngine, type HitSoundProfile, type WeaponProfile } from '../engine/sound';
 import { CROSSHAIR_PRESETS } from '../domain/proPresets';
+import { RANKS, rankIndexFor, scorePer30s } from '../domain/rank';
+import { getShareUrl } from '../utils/shareUrl';
 import type { WarmupPlaylist } from '../domain/playlists';
 import {
   exportCs2CrosshairCommand,
@@ -49,7 +51,7 @@ interface Arena3DProps {
   playlistStepIdx?: number;
   onAdvancePlaylist?: () => void;
   onClearPlaylist?: () => void;
-  onApplyAutoSens?: (cmDeltaPct: number) => void;
+  onApplyAutoSens?: (targetCm360: number) => void;
   onChangeCrosshair: (next: CrosshairConfig) => void;
   onSessionSaved: () => void;
   onSaveSession: (payload: {
@@ -98,29 +100,6 @@ function formatElapsed(sec: number): string {
 
 const CROSSHAIR_COLORS = ['#00f5d4', '#ff4655', '#facc15', '#ffffff', '#a855f7', '#22c55e'];
 
-function computeMatchRank(score: number, durationSec: number, accuracy: number) {
-  const normalized = (score / Math.max(durationSec, 15)) * 30;
-  if (normalized >= 62000 && accuracy >= 88) {
-    return { tier: 'S+', title: 'CHALLENGER', cls: 'rank-splus' };
-  }
-  if (normalized >= 52000 && accuracy >= 84) {
-    return { tier: 'S', title: 'DIAMOND', cls: 'rank-s' };
-  }
-  if (normalized >= 42000) {
-    return { tier: 'A+', title: 'EMERALD', cls: 'rank-a' };
-  }
-  if (normalized >= 32000) {
-    return { tier: 'A', title: 'PLATINUM', cls: 'rank-a' };
-  }
-  if (normalized >= 22000) {
-    return { tier: 'B', title: 'GOLD', cls: 'rank-b' };
-  }
-  if (normalized >= 12000) {
-    return { tier: 'C', title: 'SILVER', cls: 'rank-c' };
-  }
-  return { tier: 'D', title: 'BRONZE', cls: 'rank-c' };
-}
-
 export function Arena3D({
   targetGame,
   conversion,
@@ -164,8 +143,10 @@ export function Arena3D({
       setDurationSec(activePlaylist.steps[playlistStepIdx].durationSec);
       setScoreSaved(false);
       setAutoSensApplied(false);
-    } else if (initialMode) {
-      setMode(initialMode);
+    } else {
+      // Routines use other lengths (45 s) that are not in the time options
+      setDurationSec((d) => (DURATIONS.includes(d) ? d : 30));
+      if (initialMode) setMode(initialMode);
     }
   }, [activePlaylist, playlistStepIdx, initialMode]);
   const [targetSize, setTargetSize] = useState<TargetSizePreset>(initialArena.targetSize);
@@ -387,9 +368,17 @@ export function Arena3D({
     engineRef.current?.finishSession();
   };
 
+  // Sensitivity used in the round: adjusting it on the summary must not change the saved result
+  const [roundConversion, setRoundConversion] = useState(conversion);
+  useEffect(() => {
+    if (hud.state !== 'playing') return;
+    setRoundConversion(conversion);
+    setAutoSensApplied(false);
+  }, [hud.state, conversion]);
+
   const isInfinite = durationSec === 0;
   const effectiveDuration = isInfinite ? Math.max(Math.round(hud.elapsedSec ?? 0), 1) : durationSec;
-  const rank = computeMatchRank(hud.score, effectiveDuration, hud.accuracy);
+  const rank = RANKS[rankIndexFor(scorePer30s(hud.score, effectiveDuration), hud.accuracy)];
   const kps = (hud.hits / Math.max(effectiveDuration, 1)).toFixed(2);
 
   // Only these modes show one new target at a time; the others measure the time between hits
@@ -397,13 +386,9 @@ export function Arena3D({
   const reactionLabel = measuresReaction ? t.arena.summaryReaction : t.arena.summaryTargetTime;
 
   const handleCopyDiscordShare = async () => {
-    const shareUrl =
-      typeof window !== 'undefined' && window.location.href.startsWith('http')
-        ? window.location.href
-        : 'https://dlopes02.github.io/arcsight/';
     const text = t.arena.discordText({
       tier: rank.tier,
-      title: rank.title,
+      title: rank.name,
       mode: mode.toUpperCase(),
       durationSec: effectiveDuration,
       score: hud.score.toLocaleString(numberLocale),
@@ -413,10 +398,10 @@ export function Arena3D({
       bestStreak: hud.bestStreak,
       kps,
       gameShort: targetGame?.shortName ?? 'FPS',
-      targetSens: conversion?.targetSensitivity ?? '—',
-      targetDpi: conversion?.targetDpi ?? 800,
-      cmPer360: conversion?.cmPer360 ?? '—',
-      shareUrl
+      targetSens: roundConversion?.targetSensitivity ?? '—',
+      targetDpi: roundConversion?.targetDpi ?? 800,
+      cmPer360: roundConversion?.cmPer360 ?? '—',
+      shareUrl: getShareUrl()
     });
 
     try {
@@ -430,7 +415,8 @@ export function Arena3D({
 
   const handleSubmitScore = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!conversion || !targetGame) return;
+    const used = roundConversion ?? conversion;
+    if (!used || !targetGame) return;
     setSavingScore(true);
     setSaveError(null);
     try {
@@ -438,9 +424,9 @@ export function Arena3D({
         playerName: shownPlayerName.trim() || (pt ? 'Convidado' : 'Guest'),
         mode,
         gameId: targetGame.id,
-        dpi: conversion.targetDpi,
-        sensitivity: conversion.targetSensitivity,
-        cmPer360: conversion.cmPer360,
+        dpi: used.targetDpi,
+        sensitivity: used.targetSensitivity,
+        cmPer360: used.cmPer360,
         score: hud.score,
         accuracy: hud.accuracy,
         avgReactionMs: hud.avgReactionMs,
@@ -728,7 +714,7 @@ export function Arena3D({
                   <>
                     <div className={`rank-badge ${rank.cls}`}>
                       <strong>{rank.tier}</strong>
-                      <span>{rank.title}</span>
+                      <span>{rank.name}</span>
                     </div>
                     <h3>
                       {hud.score.toLocaleString(numberLocale)} {t.arena.ptsSuffix}
@@ -766,13 +752,15 @@ export function Arena3D({
                         </>
                       )}
                     </div>
-                    {hud.telemetry.suggestedCmDeltaPct !== 0 && onApplyAutoSens && (
+                    {hud.telemetry.suggestedCmDeltaPct !== 0 && onApplyAutoSens && roundConversion && (
                       <button
                         type="button"
                         className="btn-secondary btn-sm"
                         disabled={autoSensApplied}
                         onClick={() => {
-                          onApplyAutoSens(hud.telemetry!.suggestedCmDeltaPct);
+                          onApplyAutoSens(
+                            roundConversion.cmPer360 * (1 + hud.telemetry!.suggestedCmDeltaPct / 100)
+                          );
                           setAutoSensApplied(true);
                         }}
                       >

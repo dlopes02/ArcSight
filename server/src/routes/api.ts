@@ -16,14 +16,16 @@ const convertSchema = z.object({
 
 const crosshairSchema = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#00f5d4'),
-  size: z.number().min(2).max(24).default(6),
+  size: z.number().min(0).max(24).default(6),
   thickness: z.number().min(1).max(6).default(2),
   gap: z.number().min(0).max(16).default(3),
-  dot: z.boolean().default(true)
+  dot: z.boolean().default(true),
+  outline: z.boolean().optional(),
+  tStyle: z.boolean().optional()
 });
 
 const createProfileSchema = z.object({
-  name: z.string().trim().min(2).max(60),
+  name: z.string().trim().min(1).max(60),
   sourceGameId: z.string().min(1),
   targetGameId: z.string().min(1),
   sourceDpi: z.number().int().min(100).max(32000),
@@ -254,14 +256,14 @@ export function createApiRouter(db: DatabaseSync): Router {
         return;
       }
       const rows = db
-        .prepare('SELECT * FROM aim_sessions WHERE mode = ? ORDER BY id DESC LIMIT 30')
+        .prepare('SELECT * FROM aim_sessions WHERE mode = ? ORDER BY id DESC')
         .all(parsedMode.data) as unknown as AimSessionRow[];
       res.json({ sessions: rows.map(formatSession) });
       return;
     }
 
     const rows = db
-      .prepare('SELECT * FROM aim_sessions ORDER BY id DESC LIMIT 30')
+      .prepare('SELECT * FROM aim_sessions ORDER BY id DESC')
       .all() as unknown as AimSessionRow[];
     res.json({ sessions: rows.map(formatSession) });
   });

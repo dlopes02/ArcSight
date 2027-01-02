@@ -77,6 +77,29 @@ describe('ArcSight REST API integration', () => {
     expect(afterDelete.body.profiles).toHaveLength(0);
   });
 
+  it('saves a dot-only crosshair with its outline and T style', async () => {
+    const crosshair = { color: '#ff4655', size: 0, thickness: 4, gap: 0, dot: true, outline: true, tStyle: true };
+    const res = await request(app).post('/api/profiles').send({
+      name: 'A',
+      sourceGameId: 'valorant',
+      targetGameId: 'cs2',
+      sourceDpi: 800,
+      targetDpi: 800,
+      sourceSens: 0.35,
+      fov: 103,
+      crosshair
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.profile.crosshair).toEqual(crosshair);
+  });
+
+  it('does not let other websites read the local data', async () => {
+    const other = await request(app).get('/api/sessions').set('Origin', 'https://example.com');
+    expect(other.headers['access-control-allow-origin']).toBeUndefined();
+    const local = await request(app).get('/api/sessions').set('Origin', 'http://localhost:5173');
+    expect(local.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+  });
+
   it('records 3D aim sessions and ranks them on /api/leaderboard', async () => {
     await request(app).post('/api/sessions').send({
       playerName: 'PlayerA',

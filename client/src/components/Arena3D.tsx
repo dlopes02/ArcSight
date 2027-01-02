@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Play,
   RotateCcw,
@@ -92,6 +92,10 @@ const THEME_IDS: ArenaTheme[] = ['default', 'cyber', 'tactical', 'crimson'];
 const TARGET_SIZE_IDS: TargetSizePreset[] = ['small', 'normal', 'large'];
 
 const DURATIONS = [15, 30, 60, 0];
+
+/** The summary ignores clicks for this long, and until this long without any click. */
+const SUMMARY_LOCK_MS = 1200;
+const SUMMARY_QUIET_MS = 700;
 
 function formatElapsed(sec: number): string {
   const whole = Math.max(0, Math.floor(sec));
@@ -219,6 +223,37 @@ export function Arena3D({
     isLocked: false,
     hitFlashId: 0
   });
+
+  // The player is still shooting when the time ends: no click counts until they stop
+  const [summaryLocked, setSummaryLocked] = useState(false);
+  const roundFinished = hud.state === 'finished';
+  useLayoutEffect(() => {
+    if (!roundFinished) return;
+    const events = ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick'] as const;
+    const unlockAt = performance.now() + SUMMARY_LOCK_MS;
+    let timer = 0;
+    const block = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      waitForQuiet();
+    };
+    const release = () => {
+      window.clearTimeout(timer);
+      events.forEach((name) => window.removeEventListener(name, block, true));
+      setSummaryLocked(false);
+    };
+    const waitForQuiet = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(
+        release,
+        Math.max(SUMMARY_QUIET_MS, unlockAt - performance.now())
+      );
+    };
+    events.forEach((name) => window.addEventListener(name, block, true));
+    setSummaryLocked(true);
+    waitForQuiet();
+    return release;
+  }, [roundFinished]);
 
   const isTouchDevice =
     typeof window !== 'undefined' &&
@@ -716,7 +751,7 @@ export function Arena3D({
           {/* Finished Summary Overlay */}
           {hud.state === 'finished' && (
             <div className="arena-overlay">
-              <div className="overlay-card summary-card">
+              <div className={`overlay-card summary-card ${summaryLocked ? 'summary-locked' : ''}`}>
                 {isInfinite ? (
                   <h3>
                     {pt ? 'Treino livre' : 'Free practice'} · {formatElapsed(hud.elapsedSec ?? 0)}

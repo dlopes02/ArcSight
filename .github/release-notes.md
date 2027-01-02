@@ -20,7 +20,7 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 - Tracking, Strafe Track e Switching pontuam da mesma forma em qualquer taxa de atualização do monitor.
 - O ranking e o gráfico comparam pontos por 30 s, para rondas de 15, 30 e 60 s serem comparáveis.
 - O radar de mira só mostra valores medidos nas tuas rondas, e a consistência passou a ser real.
-- A arena lembra-se do último modo ao trocar de página, e os últimos tiros já não carregam nos botões do resumo.
+- A arena lembra-se do último modo ao trocar de página, e os botões do resumo só ficam ativos quando paras de clicar no fim da ronda.
 
 **Aspeto**
 - Interface redesenhada, com nova paleta em azul, azul-escuro e laranja.

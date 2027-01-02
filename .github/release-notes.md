@@ -12,6 +12,10 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 - O FOV da arena muda em toda a barra, também abaixo de 100° em janelas largas.
 - As extensões do browser deixaram de ser carregadas na janela do ArcSight, para não alterarem as cores nem abrirem outras páginas.
 
+**Treino**
+- Os alvos aparecem numa zona maior, para os lados e em altura, e obrigam a mexer mais o rato.
+- Peek Hold refeito: 5 coberturas a alturas diferentes e 12 sítios por onde o boneco pode aparecer. As coberturas passam a travar os tiros.
+
 **Aspeto**
 - Interface redesenhada, com nova paleta em azul, azul-escuro e laranja.
 - Novo logo e novo ícone: um rato de jogo com mira.

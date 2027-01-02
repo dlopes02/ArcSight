@@ -115,6 +115,21 @@ const THEME_PALETTES: Record<
   }
 };
 
+interface PeekSpot {
+  /** Feet of the target while hidden */
+  hidden: THREE.Vector3;
+  /** How far it comes out */
+  move: THREE.Vector3;
+}
+
+const PEEK_COVERS = [
+  { x: -12, floor: 3 },
+  { x: -6, floor: 0 },
+  { x: 0, floor: 5.4 },
+  { x: 6, floor: 0 },
+  { x: 12, floor: 4.2 }
+];
+
 export class AimArenaEngine {
   private container: HTMLElement;
   private config: ArenaEngineConfig;
@@ -167,7 +182,8 @@ export class AimArenaEngine {
 
   // Peek hold state
   private coverPillars: THREE.Mesh[] = [];
-  private peekSide: -1 | 1 = 1;
+  private peekSpots: PeekSpot[] = [];
+  private peekSpotIndex = -1;
   private peekProgress = 0;
   private peekPhase: 'out' | 'hold' | 'in' | 'wait' = 'wait';
   private peekTimer = 0.3;
@@ -207,7 +223,7 @@ export class AimArenaEngine {
   private targetGeometryTrack = new THREE.SphereGeometry(0.68, 28, 28);
   private targetGeometryHead = new THREE.SphereGeometry(0.24, 20, 20);
   private targetGeometryBody = new THREE.CylinderGeometry(0.28, 0.34, 0.95, 16);
-  private coverPillarGeometry = new THREE.BoxGeometry(1.6, 5.2, 0.9);
+  private coverGeometry = new THREE.BoxGeometry(1, 1, 1);
   private particleGeometry = new THREE.SphereGeometry(0.08, 8, 8);
 
   private coverMaterial = new THREE.MeshStandardMaterial({
@@ -353,9 +369,9 @@ export class AimArenaEngine {
       else mat.dispose();
     }
 
-    const cols = 24;
+    const cols = 32;
     const rows = 15;
-    const gridW = 40;
+    const gridW = 52;
     const gridH = 25;
     const startX = -gridW / 2;
     const startY = 0.1;
@@ -599,17 +615,18 @@ export class AimArenaEngine {
 
   private getGridPositions(): THREE.Vector3[] {
     const positions: THREE.Vector3[] = [];
-    const cols = this.config.mode === 'reflex' || this.config.mode === 'sixshot' ? 6 : 5;
-    const rows = 4;
-    const isMicro = this.config.mode === 'micro' || this.config.mode === 'sixshot';
-    const spacingX = this.config.mode === 'sixshot' ? 2.45 : isMicro ? 1.85 : 2.85;
-    const spacingY = this.config.mode === 'sixshot' ? 1.55 : isMicro ? 1.35 : 2.05;
-    const z = this.scaledZ(isMicro ? -17.5 : this.config.mode === 'reflex' ? -15.5 : -14);
+    const { mode } = this.config;
+    const cols = mode === 'reflex' || mode === 'sixshot' ? 8 : 7;
+    const rows = 5;
+    const isMicro = mode === 'micro' || mode === 'sixshot';
+    const spacingX = mode === 'sixshot' ? 2.45 : isMicro ? 1.95 : mode === 'reflex' ? 2.85 : 3.2;
+    const spacingY = mode === 'sixshot' ? 1.75 : isMicro ? 1.5 : 2.15;
+    const z = this.scaledZ(isMicro ? -17.5 : mode === 'reflex' ? -15.5 : -14);
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const x = (c - (cols - 1) / 2) * spacingX;
-        const y = 1.6 + r * spacingY;
+        const y = 1.2 + r * spacingY;
         positions.push(new THREE.Vector3(x, y, z));
       }
     }
@@ -635,6 +652,7 @@ export class AimArenaEngine {
 
     if (this.config.mode === 'reflex') {
       this.spawnReflexTarget();
+      this.lookAtGridCentre();
       return;
     }
 
@@ -646,14 +664,9 @@ export class AimArenaEngine {
     }
 
     if (this.config.mode === 'peekhold') {
-      const pillarZ = this.scaledZ(-13.2);
-      const leftPillar = new THREE.Mesh(this.coverPillarGeometry, this.coverMaterial);
-      leftPillar.position.set(-3.4, 2.6, pillarZ);
-      const rightPillar = new THREE.Mesh(this.coverPillarGeometry, this.coverMaterial);
-      rightPillar.position.set(3.4, 2.6, pillarZ);
-      this.scene.add(leftPillar, rightPillar);
-      this.coverPillars.push(leftPillar, rightPillar);
+      this.buildPeekCovers();
       this.spawnPeekTarget();
+      this.lookAtHeight(4, this.scaledZ(-14.4));
       return;
     }
 
@@ -662,13 +675,25 @@ export class AimArenaEngine {
     for (let i = 0; i < count; i++) {
       this.spawnGridTarget(used);
     }
+    this.lookAtGridCentre();
+  }
+
+  /** The round starts facing the middle row, so there are targets above and below the crosshair. */
+  private lookAtGridCentre(): void {
+    const grid = this.getGridPositions();
+    this.lookAtHeight((grid[0].y + grid[grid.length - 1].y) / 2, grid[0].z);
+  }
+
+  private lookAtHeight(y: number, z: number): void {
+    this.pitch = Math.atan2(y - this.camera.position.y, -z);
+    this.camera.rotation.x = this.pitch;
   }
 
   private spawnSwitchingTarget(idx: number): void {
     const mesh = new THREE.Mesh(this.targetGeometryGrid, this.targetMaterial);
     mesh.scale.setScalar(this.currentScale() * 0.9);
-    const x = (Math.random() - 0.5) * 14;
-    const y = 1.8 + Math.random() * 4.6;
+    const x = (Math.random() - 0.5) * 20;
+    const y = 1.8 + Math.random() * 6.8;
     const z = this.scaledZ(-13.0 - Math.random() * 4.5);
     mesh.position.set(x, y, z);
     this.scene.add(mesh);
@@ -682,23 +707,69 @@ export class AimArenaEngine {
     });
   }
 
+  private addCover(x: number, bottom: number, z: number, w: number, h: number, d: number): void {
+    const mesh = new THREE.Mesh(this.coverGeometry, this.coverMaterial);
+    mesh.scale.set(w, h, d);
+    mesh.position.set(x, bottom + h / 2, z);
+    this.scene.add(mesh);
+    this.coverPillars.push(mesh);
+  }
+
+  /** Five covers: crates on the floor and pillars on platforms of different heights. */
+  private buildPeekCovers(): void {
+    this.peekSpots = [];
+    this.peekSpotIndex = -1;
+    // Larger targets need larger covers to hide behind
+    const k = Math.max(1, this.currentScale());
+    const coverZ = this.scaledZ(-14.4);
+    const targetZ = coverZ - 0.9;
+    const behind = targetZ / coverZ;
+    const coverW = 1.6 * k;
+    // From the middle of the cover, as seen by the player, until the whole target is out
+    const sideStep = (coverW / 2) * behind + 0.34 * k + 0.35;
+    // Closer covers sit closer together, but never so much that one hides the next one's target
+    const spread = Math.max(
+      THREE.MathUtils.clamp(this.config.targetDistance ?? 1, 0.75, 1),
+      (2 * sideStep + 0.9 * k) / (12 - 6 * behind)
+    );
+
+    for (const cover of PEEK_COVERS) {
+      const x = cover.x * spread;
+      // Seen from below, the platform edge would cover the feet: stand just above that line
+      const edgeZ = coverZ + 0.25;
+      const lift = (Math.max(0, cover.floor - 1.7) * (edgeZ - targetZ)) / -edgeZ;
+      const hidden = new THREE.Vector3(x * behind, cover.floor + lift, targetZ);
+      if (cover.floor > 0) {
+        this.addCover(x, 0, coverZ - 0.85, (sideStep + 0.5 * k) * 2, cover.floor, 2.2);
+        this.addCover(x, cover.floor, coverZ, coverW, 2.1 * k, 0.5);
+      } else {
+        this.addCover(x, 0, coverZ, coverW, 1.65 * k, 0.9);
+        this.peekSpots.push({ hidden, move: new THREE.Vector3(0, 1.35 * k, 0) });
+      }
+      for (const side of [-1, 1]) {
+        this.peekSpots.push({ hidden, move: new THREE.Vector3(side * sideStep, 0, 0) });
+      }
+    }
+  }
+
   private spawnPeekTarget(): void {
     for (const t of this.targets) this.scene.remove(t.mesh);
     this.targets = [];
-    this.peekSide = Math.random() > 0.5 ? 1 : -1;
+    // Never the same spot twice in a row
+    const step = 1 + Math.floor(Math.random() * (this.peekSpots.length - 1));
+    this.peekSpotIndex =
+      this.peekSpotIndex < 0
+        ? Math.floor(Math.random() * this.peekSpots.length)
+        : (this.peekSpotIndex + step) % this.peekSpots.length;
     this.peekPhase = 'out';
     this.peekProgress = 0;
     this.peekTimer = 0.75 + Math.random() * 0.55;
 
-    const baseX = this.peekSide * 3.4;
-    const peekZ = this.scaledZ(-14.4);
+    const scale = this.currentScale();
     const body = new THREE.Mesh(this.targetGeometryBody, this.targetMaterial);
-    body.scale.setScalar(this.currentScale());
-    body.position.set(baseX, 2.0, peekZ);
-
+    body.scale.setScalar(scale);
     const head = new THREE.Mesh(this.targetGeometryHead, this.trackingActiveMaterial);
-    head.scale.setScalar(this.currentScale());
-    head.position.set(baseX, 2.68, peekZ);
+    head.scale.setScalar(scale);
 
     this.scene.add(body, head);
     const now = performance.now();
@@ -706,6 +777,16 @@ export class AimArenaEngine {
       { mesh: head, gridIndex: 0, spawnedAt: now, isHead: true },
       { mesh: body, gridIndex: 1, spawnedAt: now, isHead: false }
     );
+    this.placePeekTarget();
+  }
+
+  private placePeekTarget(): void {
+    const spot = this.peekSpots[this.peekSpotIndex];
+    const scale = this.currentScale();
+    for (const t of this.targets) {
+      t.mesh.position.copy(spot.hidden).addScaledVector(spot.move, this.peekProgress);
+      t.mesh.position.y += (t.isHead ? 1.155 : 0.475) * scale;
+    }
   }
 
   private spawnReflexTarget(lastIndex = -1): void {
@@ -961,9 +1042,10 @@ export class AimArenaEngine {
 
     this.raycaster.setFromCamera(this.centerNdc, this.camera);
     const meshes = this.targets.map((t) => t.mesh);
-    const intersects = this.raycaster.intersectObjects(meshes, false);
+    // Covers stop the shot
+    const intersects = this.raycaster.intersectObjects([...meshes, ...this.coverPillars], false);
 
-    if (intersects.length > 0) {
+    if (intersects.length > 0 && meshes.includes(intersects[0].object as THREE.Mesh)) {
       const hitMesh = intersects[0].object as THREE.Mesh;
       const idx = this.targets.findIndex((t) => t.mesh === hitMesh);
       if (idx !== -1) {
@@ -1230,8 +1312,8 @@ export class AimArenaEngine {
         for (const t of this.targets) {
           if (t.vel) {
             t.mesh.position.addScaledVector(t.vel, dt);
-            if (t.mesh.position.x > 8.5 || t.mesh.position.x < -8.5) t.vel.x = -t.vel.x;
-            if (t.mesh.position.y > 6.8 || t.mesh.position.y < 1.5) t.vel.y = -t.vel.y;
+            if (t.mesh.position.x > 11.5 || t.mesh.position.x < -11.5) t.vel.x = -t.vel.x;
+            if (t.mesh.position.y > 9 || t.mesh.position.y < 1.5) t.vel.y = -t.vel.y;
           }
         }
         this.trackingSampleAccum += dt;
@@ -1281,10 +1363,7 @@ export class AimArenaEngine {
           this.peekProgress = Math.max(0, this.peekProgress - dt * 4.5);
           if (this.peekProgress <= 0) this.spawnPeekTarget();
         }
-        const x = this.peekSide * (3.4 - this.peekProgress * 1.8);
-        for (const t of this.targets) {
-          t.mesh.position.x = x;
-        }
+        this.placePeekTarget();
       }
 
       if (this.config.mode === 'counterstrafe') {
@@ -1344,7 +1423,7 @@ export class AimArenaEngine {
     this.targetGeometryTrack.dispose();
     this.targetGeometryHead.dispose();
     this.targetGeometryBody.dispose();
-    this.coverPillarGeometry.dispose();
+    this.coverGeometry.dispose();
     this.particleGeometry.dispose();
     this.wallMaterial.dispose();
     this.bottomStripMat.dispose();

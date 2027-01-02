@@ -14,7 +14,7 @@ export const SCOPE_PRESETS: ScopePreset[] = [
   { id: 'val-ads', label: 'Valorant ADS (1.25x)', gameId: 'valorant', adsFov: 87.7, hipFov: 103, defaultMultiplier: 1.0 },
   { id: 'val-op', label: 'Valorant Operator (2.5x)', gameId: 'valorant', adsFov: 48.5, hipFov: 103, defaultMultiplier: 1.0 },
   { id: 'cs2-awp1', label: 'CS2 AWP Zoom 1 (40°)', gameId: 'cs2', adsFov: 40, hipFov: 90, defaultMultiplier: 1.0 },
-  { id: 'cs2-awp2', label: 'CS2 AWP Zoom 2 (15°)', gameId: 'cs2', adsFov: 15, hipFov: 90, defaultMultiplier: 1.0 },
+  { id: 'cs2-awp2', label: 'CS2 AWP Zoom 2 (10°)', gameId: 'cs2', adsFov: 10, hipFov: 90, defaultMultiplier: 1.0 },
   { id: 'apex-1x', label: 'Apex 1x Holo / Iron', gameId: 'apex', adsFov: 90, hipFov: 110, defaultMultiplier: 1.0 },
   { id: 'apex-2x', label: 'Apex 2x Bruiser', gameId: 'apex', adsFov: 60, hipFov: 110, defaultMultiplier: 1.0 },
   { id: 'r6-acog', label: 'R6 Siege 2.5x ACOG', gameId: 'r6', adsFov: 38, hipFov: 90, defaultMultiplier: 1.0 },

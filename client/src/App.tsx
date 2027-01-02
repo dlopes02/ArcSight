@@ -47,7 +47,7 @@ import type {
 
 type ActiveTab = 'hub' | 'arena' | 'converter' | 'lab' | 'analytics';
 
-const TAB_ORDER: ActiveTab[] = ['hub', 'arena', 'converter', 'lab', 'analytics'];
+const TAB_ORDER: ActiveTab[] = ['hub', 'converter', 'arena', 'analytics', 'lab'];
 
 export function App() {
   const { language, setLanguage, t } = useLanguage();
@@ -346,14 +346,6 @@ export function App() {
           </button>
           <button
             type="button"
-            className={`nav-pill ${activeTab === 'arena' ? 'nav-pill-active' : ''}`}
-            onClick={() => setActiveTab('arena')}
-          >
-            <Crosshair size={16} />
-            {t.nav.arena}
-          </button>
-          <button
-            type="button"
             className={`nav-pill ${activeTab === 'converter' ? 'nav-pill-active' : ''}`}
             onClick={() => setActiveTab('converter')}
           >
@@ -362,11 +354,11 @@ export function App() {
           </button>
           <button
             type="button"
-            className={`nav-pill ${activeTab === 'lab' ? 'nav-pill-active' : ''}`}
-            onClick={() => setActiveTab('lab')}
+            className={`nav-pill ${activeTab === 'arena' ? 'nav-pill-active' : ''}`}
+            onClick={() => setActiveTab('arena')}
           >
-            <Zap size={16} />
-            {t.nav.viplab}
+            <Crosshair size={16} />
+            {t.nav.arena}
           </button>
           <button
             type="button"
@@ -375,6 +367,14 @@ export function App() {
           >
             <BarChart3 size={16} />
             {t.nav.profiles}
+          </button>
+          <button
+            type="button"
+            className={`nav-pill ${activeTab === 'lab' ? 'nav-pill-active' : ''}`}
+            onClick={() => setActiveTab('lab')}
+          >
+            <Zap size={16} />
+            {t.nav.viplab}
           </button>
         </nav>
 

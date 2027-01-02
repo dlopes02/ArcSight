@@ -45,6 +45,7 @@ interface Arena3DProps {
   targetGame: GameDefinition | undefined;
   conversion: ConvertResult | null;
   fov: number;
+  onChangeFov: (fov: number) => void;
   crosshair: CrosshairConfig;
   initialMode?: TrainingMode;
   activePlaylist?: WarmupPlaylist | null;
@@ -104,6 +105,7 @@ export function Arena3D({
   targetGame,
   conversion,
   fov,
+  onChangeFov,
   crosshair,
   initialMode,
   activePlaylist,
@@ -261,9 +263,6 @@ export function Arena3D({
       targetColor,
       mapColor
     });
-    setScoreSaved(false);
-    setSaveError(null);
-    setDiscordCopied(false);
   }, [
     mode,
     degreesPerCount,
@@ -276,6 +275,13 @@ export function Arena3D({
     targetColor,
     mapColor
   ]);
+
+  // Only these start a new round; changing the FOV or a colour keeps the finished one as it is
+  useEffect(() => {
+    setScoreSaved(false);
+    setSaveError(null);
+    setDiscordCopied(false);
+  }, [mode, durationSec, targetSize, targetScale, targetDistance]);
 
   const toggleFullscreen = useCallback(async () => {
     const shell = viewportShellRef.current;
@@ -846,6 +852,21 @@ export function Arena3D({
             </div>
           )}
         </div>
+
+        <label className="arena-fov-bar">
+          <span>{pt ? 'Campo de visão (FOV)' : 'Field of view (FOV)'}</span>
+          <input
+            type="range"
+            min={70}
+            max={120}
+            step={1}
+            value={fov}
+            onChange={(e) => onChangeFov(Number(e.target.value))}
+            // Otherwise the arrow keys used in Counter-Strafe would keep moving it
+            onPointerUp={(e) => e.currentTarget.blur()}
+          />
+          <strong>{fov}°</strong>
+        </label>
       </div>
 
       {/* Right sidebar: Weapon Audio + VIP Crosshair Studio */}

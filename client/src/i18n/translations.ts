@@ -40,7 +40,6 @@ export interface Translations {
     targetGame: string;
     currentSens: string;
     originFallback: string;
-    arenaFov: string;
     sourceDpi: string;
     targetDpi: string;
     convertedEyebrow: string;
@@ -312,7 +311,6 @@ export const translations: Record<Language, Translations> = {
       targetGame: 'Jogo de destino',
       currentSens: 'Sensibilidade atual',
       originFallback: 'Origem',
-      arenaFov: 'FOV da arena 3D',
       sourceDpi: 'DPI de origem',
       targetDpi: 'DPI de destino',
       convertedEyebrow: 'Sensibilidade convertida',
@@ -603,7 +601,6 @@ export const translations: Record<Language, Translations> = {
       targetGame: 'Target Game',
       currentSens: 'Current Sensitivity',
       originFallback: 'Source',
-      arenaFov: '3D Arena FOV',
       sourceDpi: 'Source DPI',
       targetDpi: 'Target DPI',
       convertedEyebrow: 'Converted Sensitivity',

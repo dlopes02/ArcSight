@@ -466,7 +466,6 @@ export function App() {
                 sourceSens={sourceSens}
                 sourceDpi={sourceDpi}
                 targetDpi={targetDpi}
-                fov={fov}
                 conversion={conversion}
                 converting={converting}
                 error={convertError}
@@ -475,7 +474,6 @@ export function App() {
                 onChangeSourceSens={setSourceSens}
                 onChangeSourceDpi={setSourceDpi}
                 onChangeTargetDpi={setTargetDpi}
-                onChangeFov={setFov}
                 onSwapGames={handleSwapGames}
                 onApplyProPreset={handleApplyProPreset}
                 onLaunchArena={() => setActiveTab('arena')}
@@ -495,6 +493,7 @@ export function App() {
                   targetGame={targetGame}
                   conversion={conversion}
                   fov={fov}
+                  onChangeFov={setFov}
                   crosshair={crosshair}
                   initialMode={lastMode}
                   activePlaylist={activePlaylist}

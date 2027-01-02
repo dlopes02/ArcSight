@@ -30,7 +30,6 @@ interface ConverterPanelProps {
   sourceSens: number;
   sourceDpi: number;
   targetDpi: number;
-  fov: number;
   conversion: ConvertResult | null;
   converting: boolean;
   error: string | null;
@@ -39,7 +38,6 @@ interface ConverterPanelProps {
   onChangeSourceSens: (val: number) => void;
   onChangeSourceDpi: (val: number) => void;
   onChangeTargetDpi: (val: number) => void;
-  onChangeFov: (val: number) => void;
   onSwapGames: () => void;
   onApplyProPreset: (preset: ProPlayerPreset) => void;
   onLaunchArena: () => void;
@@ -66,7 +64,6 @@ export function ConverterPanel({
   sourceSens,
   sourceDpi,
   targetDpi,
-  fov,
   conversion,
   converting,
   error,
@@ -75,7 +72,6 @@ export function ConverterPanel({
   onChangeSourceSens,
   onChangeSourceDpi,
   onChangeTargetDpi,
-  onChangeFov,
   onSwapGames,
   onApplyProPreset,
   onLaunchArena,
@@ -267,38 +263,22 @@ export function ConverterPanel({
             </label>
           </div>
 
-          <div className="inputs-row">
-            <label className="field">
-              <span>
-                {t.converter.currentSens} ({sourceGame?.shortName ?? t.converter.originFallback})
-              </span>
-              <input
-                type="number"
-                step="0.001"
-                min="0.001"
-                max="500"
-                value={Number.isNaN(sourceSens) ? '' : sourceSens}
-                onChange={(e) => {
-                  setActiveProId(null);
-                  onChangeSourceSens(parseFloat(e.target.value) || 0);
-                }}
-              />
-            </label>
-
-            <label className="field">
-              <span>
-                {t.converter.arenaFov} ({fov}°)
-              </span>
-              <input
-                type="range"
-                min={70}
-                max={120}
-                step={1}
-                value={fov}
-                onChange={(e) => onChangeFov(Number(e.target.value))}
-              />
-            </label>
-          </div>
+          <label className="field">
+            <span>
+              {t.converter.currentSens} ({sourceGame?.shortName ?? t.converter.originFallback})
+            </span>
+            <input
+              type="number"
+              step="0.001"
+              min="0.001"
+              max="500"
+              value={Number.isNaN(sourceSens) ? '' : sourceSens}
+              onChange={(e) => {
+                setActiveProId(null);
+                onChangeSourceSens(parseFloat(e.target.value) || 0);
+              }}
+            />
+          </label>
 
           <div className="inputs-row">
             <div className="field">

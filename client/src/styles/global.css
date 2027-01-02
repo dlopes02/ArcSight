@@ -1275,7 +1275,7 @@ input[type='range']::-moz-range-thumb {
 @media (min-width: 961px) {
   .arena-main {
     position: sticky;
-    top: min(16px, calc(100vh - 820px));
+    top: min(16px, calc(100vh - 868px));
   }
 }
 
@@ -1387,6 +1387,30 @@ input[type='range']::-moz-range-thumb {
   font-size: 0.88rem;
   font-weight: 500;
   color: var(--text-muted);
+}
+
+/* Below the game, outside its panel */
+.arena-fov-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 16px;
+  background: var(--surface);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.arena-fov-bar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.arena-fov-bar strong {
+  min-width: 2.6em;
+  text-align: right;
+  color: var(--text);
 }
 
 /* Outer frame of the game; everything inside is styled in arena-viewport.css */

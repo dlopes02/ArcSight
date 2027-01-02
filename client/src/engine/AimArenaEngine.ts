@@ -286,7 +286,9 @@ export class AimArenaEngine {
   private verticalFovFromHorizontal(hFovDeg: number, aspect: number): number {
     const hRad = hFovDeg * DEG_TO_RAD;
     const vRad = 2 * Math.atan(Math.tan(hRad / 2) / Math.max(aspect, 0.5));
-    return THREE.MathUtils.clamp(vRad / DEG_TO_RAD, 45, 110);
+    // Wide windows need a small vertical FOV and narrow ones a large one: tighter limits would
+    // leave part of the 70-120 range with no effect
+    return THREE.MathUtils.clamp(vRad / DEG_TO_RAD, 10, 150);
   }
 
   private buildArenaRoom(): void {

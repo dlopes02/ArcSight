@@ -9,12 +9,14 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 - O rank é igual no fim da ronda e nas estatísticas, e os recordes antigos já não se perdem.
 - O ajuste de sensibilidade só se aplica uma vez por ronda, e os valores MDV 133% foram corrigidos.
 - O programa só aceita ligações do próprio computador, e os links partilhados no Discord abrem o site.
+- O FOV da arena muda em toda a barra, também abaixo de 100° em janelas largas.
 - As extensões do browser deixaram de ser carregadas na janela do ArcSight, para não alterarem as cores nem abrirem outras páginas.
 
 **Aspeto**
 - Interface redesenhada, com nova paleta em azul, azul-escuro e laranja.
 - Novo logo e novo ícone: um rato de jogo com mira.
 - Transições suaves ao trocar de página.
+- Menu reorganizado pela ordem de uso: Conversor, Arena 3D, Estatísticas e Hardware.
 - O FOV da arena ajusta-se agora por baixo da própria arena.
 - Novo bloco no Conversor para treinar logo com a tua sensibilidade, sem converter nada.
 - O modo de tempo infinito é só para treinar: não mostra pontos nem rank.

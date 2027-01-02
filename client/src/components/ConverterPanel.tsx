@@ -20,6 +20,7 @@ import {
   type MdvMethod
 } from '../domain/adsConverter';
 import { useLanguage } from '../i18n/LanguageContext';
+import { OwnSensCard } from './OwnSensCard';
 import type { ConvertResult, GameDefinition, ProPlayerPreset } from '../types';
 
 interface ConverterPanelProps {
@@ -42,6 +43,7 @@ interface ConverterPanelProps {
   onSwapGames: () => void;
   onApplyProPreset: (preset: ProPlayerPreset) => void;
   onLaunchArena: () => void;
+  onTrainOwnSens: (gameId: string, sens: number, dpi: number) => void;
   onStartAutoSens?: () => void;
   onSaveProfile: (name: string) => Promise<void>;
 }
@@ -77,6 +79,7 @@ export function ConverterPanel({
   onSwapGames,
   onApplyProPreset,
   onLaunchArena,
+  onTrainOwnSens,
   onStartAutoSens,
   onSaveProfile
 }: ConverterPanelProps) {
@@ -164,6 +167,14 @@ export function ConverterPanel({
 
   return (
     <div className="converter-stack">
+      <OwnSensCard
+        games={games}
+        gameId={targetGameId}
+        sens={conversion?.targetSensitivity}
+        dpi={targetDpi}
+        onTrain={onTrainOwnSens}
+      />
+
       {/* VIP Pro Players Preset Strip */}
       <section className="card pro-strip-card" aria-label={t.converter.proSectionAria}>
         <div className="pro-strip-header">

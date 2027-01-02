@@ -211,6 +211,17 @@ export function App() {
     setSourceSens(nextSens);
   };
 
+  const handleTrainOwnSens = (gameId: string, sens: number, dpi: number) => {
+    // Same game and DPI on both sides: the arena uses the value exactly as typed
+    setSourceGameId(gameId);
+    setTargetGameId(gameId);
+    setSourceSens(sens);
+    setSourceDpi(dpi);
+    setTargetDpi(dpi);
+    setActivePlaylist(null);
+    setActiveTab('arena');
+  };
+
   const handleApplyProPreset = (preset: ProPlayerPreset) => {
     setSourceGameId(preset.gameId);
     setSourceDpi(preset.dpi);
@@ -468,6 +479,7 @@ export function App() {
                 onSwapGames={handleSwapGames}
                 onApplyProPreset={handleApplyProPreset}
                 onLaunchArena={() => setActiveTab('arena')}
+                onTrainOwnSens={handleTrainOwnSens}
                 onStartAutoSens={handleStartAutoSensTest}
                 onSaveProfile={handleSaveProfile}
               />

@@ -1238,6 +1238,13 @@ input[type='range']::-moz-range-thumb {
   font-size: 1.5rem;
 }
 
+.own-sens-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 20px;
+}
+
 .ads-card .ads-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -2070,7 +2077,8 @@ input[type='range']::-moz-range-thumb {
   .playlists-grid,
   .psa-choices,
   .game-selectors,
-  .inputs-row {
+  .inputs-row,
+  .own-sens-form {
     grid-template-columns: minmax(0, 1fr);
   }
 

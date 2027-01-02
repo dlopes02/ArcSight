@@ -604,10 +604,12 @@ export function Arena3D({
 
           {/* Live HUD */}
           <div className="hud-bar">
-            <div className="hud-pill">
-              <span>{t.arena.hudScore}</span>
-              <strong>{hud.score.toLocaleString(numberLocale)}</strong>
-            </div>
+            {!isInfinite && (
+              <div className="hud-pill">
+                <span>{t.arena.hudScore}</span>
+                <strong>{hud.score.toLocaleString(numberLocale)}</strong>
+              </div>
+            )}
             <div className="hud-pill hud-timer">
               <span>{t.arena.hudTime}</span>
               <strong className="hud-timer-value">
@@ -718,13 +720,21 @@ export function Arena3D({
           {hud.state === 'finished' && (
             <div className="arena-overlay">
               <div className="overlay-card summary-card">
-                <div className={`rank-badge ${rank.cls}`}>
-                  <strong>{rank.tier}</strong>
-                  <span>{rank.title}</span>
-                </div>
-                <h3>
-                  {hud.score.toLocaleString(numberLocale)} {t.arena.ptsSuffix}
-                </h3>
+                {isInfinite ? (
+                  <h3>
+                    {pt ? 'Treino livre' : 'Free practice'} · {formatElapsed(hud.elapsedSec ?? 0)}
+                  </h3>
+                ) : (
+                  <>
+                    <div className={`rank-badge ${rank.cls}`}>
+                      <strong>{rank.tier}</strong>
+                      <span>{rank.title}</span>
+                    </div>
+                    <h3>
+                      {hud.score.toLocaleString(numberLocale)} {t.arena.ptsSuffix}
+                    </h3>
+                  </>
+                )}
                 <div className="summary-stats summary-stats-4">
                   <div>
                     <span>{t.arena.summaryAccuracy}</span>
@@ -791,20 +801,22 @@ export function Arena3D({
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  className="btn-discord"
-                  onClick={() => void handleCopyDiscordShare()}
-                >
-                  {discordCopied ? <Check size={16} /> : <Share2 size={16} />}
-                  {discordCopied ? t.arena.discordCopied : t.arena.discordShare}
-                </button>
+                {!isInfinite && (
+                  <button
+                    type="button"
+                    className="btn-discord"
+                    onClick={() => void handleCopyDiscordShare()}
+                  >
+                    {discordCopied ? <Check size={16} /> : <Share2 size={16} />}
+                    {discordCopied ? t.arena.discordCopied : t.arena.discordShare}
+                  </button>
+                )}
 
                 {isInfinite ? (
                   <p className="save-feedback">
                     {pt
-                      ? 'Treino livre: não conta para o Top 10.'
-                      : 'Free practice: does not count for the Top 10.'}
+                      ? 'Só para treinar: não conta para pontos nem para o ranking.'
+                      : 'Practice only: it does not count for points or the ranking.'}
                   </p>
                 ) : !scoreSaved ? (
                   <form className="save-score-form" onSubmit={handleSubmitScore}>

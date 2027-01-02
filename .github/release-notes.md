@@ -11,6 +11,7 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 - Interface redesenhada, com nova paleta em azul, azul-escuro e laranja.
 - Novo logo e novo ícone: um rato de jogo com mira.
 - Transições suaves ao trocar de página.
+- O modo de tempo infinito é só para treinar: não mostra pontos nem rank.
 
 **Textos**
 - Português de Portugal e inglês revistos em toda a aplicação.

@@ -59,34 +59,52 @@ export function AnalyticsDashboard({
   const benchmark = useMemo(() => computeBenchmarkInfo(sessions, pt), [sessions, pt]);
 
   const radarAxes = useMemo(() => {
-    const byModes = (modes: TrainingMode[], fallback = 48) => {
+    const byModes = (modes: TrainingMode[]) => {
       const list = sessions.filter((s) => modes.includes(s.mode));
-      if (list.length === 0) return fallback;
+      if (list.length === 0) return null;
       const best = Math.max(...list.map((s) => scorePer30s(s.score, s.durationSec)));
       return Math.min(100, Math.max(20, Math.round((best / 72000) * 100)));
     };
     const avgAcc =
       sessions.length > 0
         ? Math.round(sessions.reduce((sum, s) => sum + s.accuracy, 0) / sessions.length)
-        : 65;
+        : null;
     const avgReact =
       sessions.filter((s) => s.avgReactionMs > 0).length > 0
         ? Math.round(
             sessions.filter((s) => s.avgReactionMs > 0).reduce((sum, s) => sum + s.avgReactionMs, 0) /
               sessions.filter((s) => s.avgReactionMs > 0).length
           )
-        : 290;
-    const speed = Math.min(100, Math.max(20, Math.round(((450 - avgReact) / 260) * 100)));
+        : null;
+    // 400 ms per target or less is 100
+    const speed =
+      avgReact === null ? null : Math.min(100, Math.max(20, Math.round((1300 - avgReact) / 9)));
+
+    // How close the latest rounds of each mode are to each other
+    const spreads = [...new Set(sessions.map((s) => s.mode))].flatMap((mode) => {
+      const scores = sessions
+        .filter((s) => s.mode === mode)
+        .slice(0, 10)
+        .map((s) => scorePer30s(s.score, s.durationSec));
+      const mean = scores.reduce((sum, v) => sum + v, 0) / scores.length;
+      if (scores.length < 3 || mean <= 0) return [];
+      const variance = scores.reduce((sum, v) => sum + (v - mean) ** 2, 0) / scores.length;
+      return [Math.sqrt(variance) / mean];
+    });
+    const consistency =
+      spreads.length === 0
+        ? null
+        : Math.max(0, Math.round((1 - spreads.reduce((a, b) => a + b, 0) / spreads.length) * 100));
 
     return [
-      { label: pt ? 'Flicks' : 'Flicking', val: byModes(['gridshot', 'reflex']) },
+      { label: pt ? 'Flicks' : 'Flicking', val: byModes(['gridshot', 'reflex', 'counterstrafe']) },
       { label: pt ? 'Tracking' : 'Tracking', val: byModes(['tracking', 'strafetrack', 'switching']) },
-      { label: pt ? 'Precisão' : 'Precision', val: Math.min(100, avgAcc) },
+      { label: pt ? 'Precisão' : 'Precision', val: avgAcc },
       { label: pt ? 'Velocidade' : 'Speed', val: speed },
       { label: 'Micro', val: byModes(['micro', 'sixshot', 'peekhold']) },
       {
         label: pt ? 'Consistência' : 'Consistency',
-        val: Math.min(100, 35 + sessions.length * 4)
+        val: consistency
       }
     ];
   }, [sessions, pt]);
@@ -109,17 +127,18 @@ export function AnalyticsDashboard({
   const radarPoints = radarAxes
     .map((axis, i) => {
       const angle = (Math.PI * 2 * i) / radarAxes.length - Math.PI / 2;
-      const r = (axis.val / 100) * maxR;
+      const r = ((axis.val ?? 0) / 100) * maxR;
       return `${cx + Math.cos(angle) * r},${cy + Math.sin(angle) * r}`;
     })
     .join(' ');
 
-  // SVG Line Chart geometry
-  const maxChartScore = Math.max(10000, ...chartSessions.map((s) => s.score));
+  // SVG Line Chart geometry. Per 30 s, so that rounds of different lengths can be compared
+  const chartScore = (s: AimSession) => Math.round(scorePer30s(s.score, s.durationSec));
+  const maxChartScore = Math.max(10000, ...chartSessions.map(chartScore));
   const chartPoints = chartSessions
     .map((s, i) => {
       const x = chartSessions.length <= 1 ? 160 : 18 + (i / (chartSessions.length - 1)) * 284;
-      const y = 118 - (s.score / maxChartScore) * 96;
+      const y = 118 - (chartScore(s) / maxChartScore) * 96;
       return `${x},${y}`;
     })
     .join(' ');
@@ -152,7 +171,17 @@ export function AnalyticsDashboard({
                   ? pt
                     ? 'Completa a 1ª sessão para obter rank'
                     : 'Complete your 1st session to get ranked'
-                  : `${pt ? 'Média das 8 melhores, por 30 s. A seguir:' : 'Average of your best 8, per 30 s. Next:'} ${benchmark.nextRank.name} (${benchmark.progressPct}%)`}
+                  : benchmark.nextRank === benchmark.rank
+                    ? pt
+                      ? 'Média das 8 melhores, por 30 s. Rank máximo.'
+                      : 'Average of your best 8, per 30 s. Top rank.'
+                    : `${pt ? 'Média das 8 melhores, por 30 s. A seguir:' : 'Average of your best 8, per 30 s. Next:'} ${benchmark.nextRank.name} (${benchmark.progressPct}%)${
+                      benchmark.progressPct === 100
+                        ? pt
+                          ? `, falta precisão de ${benchmark.nextRank.minAccuracy}%`
+                          : `, needs ${benchmark.nextRank.minAccuracy}% accuracy`
+                        : ''
+                    }`}
               </span>
             </div>
           </div>
@@ -237,9 +266,16 @@ export function AnalyticsDashboard({
               {radarAxes.map((a) => (
                 <div key={a.label} className="radar-score-row">
                   <span>{a.label}</span>
-                  <strong>{a.val}/100</strong>
+                  <strong>{a.val === null ? '—' : `${a.val}/100`}</strong>
                 </div>
               ))}
+              {radarAxes[5].val === null && (
+                <span className="muted-inline">
+                  {pt
+                    ? 'Consistência: a partir de 3 rondas no mesmo modo.'
+                    : 'Consistency: from 3 rounds in the same mode.'}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -288,7 +324,7 @@ export function AnalyticsDashboard({
                 )}
                 {chartSessions.map((s, i) => {
                   const x = chartSessions.length <= 1 ? 160 : 18 + (i / (chartSessions.length - 1)) * 284;
-                  const y = 118 - (s.score / maxChartScore) * 96;
+                  const y = 118 - (chartScore(s) / maxChartScore) * 96;
                   return (
                     <circle key={s.id} cx={x} cy={y} r="3.8" fill="#ffe08a" stroke="#0a1230" strokeWidth="1.5">
                       <title>{`${s.mode.toUpperCase()}: ${s.score} pts, ${s.durationSec} s (${s.accuracy}%)`}</title>
@@ -298,7 +334,7 @@ export function AnalyticsDashboard({
               </svg>
               <div className="chart-caption">
                 <span>{pt ? 'Mais antigo' : 'Oldest'}</span>
-                <span>{pt ? 'Topo do gráfico' : 'Chart top'}: {maxChartScore.toLocaleString(pt ? 'pt-PT' : 'en-US')} pts</span>
+                <span>{pt ? 'Topo do gráfico' : 'Chart top'}: {maxChartScore.toLocaleString(pt ? 'pt-PT' : 'en-US')} {pt ? 'pts por 30 s' : 'pts per 30 s'}</span>
                 <span>{pt ? 'Mais recente' : 'Latest'}</span>
               </div>
             </div>

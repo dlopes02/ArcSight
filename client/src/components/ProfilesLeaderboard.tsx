@@ -1,4 +1,5 @@
 import { Trash2, Trophy, Download, Flame } from 'lucide-react';
+import { scorePer30s } from '../domain/rank';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { AimSession, GameDefinition, SetupProfile, TrainingMode } from '../types';
 
@@ -143,10 +144,12 @@ export function ProfilesLeaderboard({
                     <td>
                       <strong>{entry.playerName}</strong>
                     </td>
-                    <td className="mono accent">{entry.score.toLocaleString(numberLocale)}</td>
+                    <td className="mono accent">
+                      {Math.round(scorePer30s(entry.score, entry.durationSec)).toLocaleString(numberLocale)}
+                    </td>
                     <td className="mono">{entry.accuracy.toFixed(1)}%</td>
                     <td className="mono muted">
-                      {gameName(entry.gameId)} · {entry.cmPer360}cm
+                      {gameName(entry.gameId)} · {entry.cmPer360}cm · {entry.durationSec}s
                     </td>
                   </tr>
                 ))}

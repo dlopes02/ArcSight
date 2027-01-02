@@ -1,3 +1,4 @@
+import { scorePer30s } from './rank';
 import type {
   AimSession,
   ConvertResult,
@@ -349,7 +350,11 @@ function getAllLocalSessionsRaw(): AimSession[] {
 function topSessions(sessions: AimSession[], mode: TrainingMode): AimSession[] {
   return sessions
     .filter((s) => s.mode === mode)
-    .sort((a, b) => b.score - a.score || b.accuracy - a.accuracy)
+    .sort(
+      (a, b) =>
+        scorePer30s(b.score, b.durationSec) - scorePer30s(a.score, a.durationSec) ||
+        b.accuracy - a.accuracy
+    )
     .slice(0, 10);
 }
 

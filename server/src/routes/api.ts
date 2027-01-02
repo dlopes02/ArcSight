@@ -365,7 +365,7 @@ export function createApiRouter(db: DatabaseSync): Router {
       .prepare(
         `SELECT * FROM aim_sessions
          WHERE mode = ?
-         ORDER BY score DESC, accuracy DESC
+         ORDER BY score * 1.0 / MAX(duration_sec, 15) DESC, accuracy DESC
          LIMIT 10`
       )
       .all(parsedMode.data) as unknown as AimSessionRow[];

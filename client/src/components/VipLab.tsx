@@ -130,6 +130,7 @@ export function VipLab() {
   const [bars, setBars] = useState<number[]>(() => Array(20).fill(0));
   const eventCountRef = useRef(0);
   const windowStartRef = useRef(0);
+  const lastMoveRef = useRef(0);
 
   const handleSensorPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const nativeEvt = e.nativeEvent as PointerEvent;
@@ -139,9 +140,12 @@ export function VipLab() {
         : [nativeEvt];
     const count = Math.max(1, coalesced.length);
 
-    const now = performance.now();
-    if (windowStartRef.current === 0) {
-      // These events happened before the window opened
+    // Time of the last movement in this batch, not of when the page handled it
+    const now = nativeEvt.timeStamp;
+    const idle = now - lastMoveRef.current > 60;
+    lastMoveRef.current = now;
+    if (windowStartRef.current === 0 || idle) {
+      // These events happened before the window opened, and a still mouse sends nothing
       windowStartRef.current = now;
       eventCountRef.current = 0;
       return;
@@ -213,7 +217,15 @@ export function VipLab() {
           <button
             type="button"
             className={`reflex-pad reflex-${reflexState}`}
-            onMouseDown={handleReflexClick}
+            // On touch screens the mouse events only arrive after the finger is lifted
+            onPointerDown={(e) => {
+              if (e.button === 0) handleReflexClick();
+            }}
+            onKeyDown={(e) => {
+              if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+              e.preventDefault();
+              handleReflexClick();
+            }}
           >
             {reflexState === 'idle' && (
               <>

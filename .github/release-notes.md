@@ -15,6 +15,12 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 **Treino**
 - Os alvos aparecem numa zona maior, para os lados e em altura, e obrigam a mexer mais o rato.
 - Peek Hold refeito: 5 coberturas a alturas diferentes e 12 sítios por onde o boneco pode aparecer. As coberturas passam a travar os tiros.
+- Os flicks muito rápidos deixaram de se perder: a mira acompanha sempre o rato.
+- Counter-Strafe: parar e disparar logo a seguir dá mais 30% de pontos, e o resumo mostra o tempo entre parar e disparar.
+- Tracking, Strafe Track e Switching pontuam da mesma forma em qualquer taxa de atualização do monitor.
+- O ranking e o gráfico comparam pontos por 30 s, para rondas de 15, 30 e 60 s serem comparáveis.
+- O radar de mira só mostra valores medidos nas tuas rondas, e a consistência passou a ser real.
+- A arena lembra-se do último modo ao trocar de página, e os últimos tiros já não carregam nos botões do resumo.
 
 **Aspeto**
 - Interface redesenhada, com nova paleta em azul, azul-escuro e laranja.

@@ -378,7 +378,7 @@ export const translations: Record<Language, Translations> = {
         strafetrack: { label: 'Strafe Track', desc: 'Alvo que muda de direção' },
         switching: { label: 'Switching', desc: 'Troca de alvos com vida' },
         peekhold: { label: 'Peek Hold', desc: 'Segurar ângulo e headshot' },
-        counterstrafe: { label: 'Counter-Strafe', desc: 'Parar com A/D e disparar' }
+        counterstrafe: { label: 'Counter-Strafe', desc: 'Mover com A/D, parar e disparar' }
       },
       weapons: {
         silenced: { label: 'Phantom / M4A1-S', sub: 'Silenciada' },
@@ -526,7 +526,7 @@ export const translations: Record<Language, Translations> = {
       loadingLeaderboard: 'A carregar ranking...',
       emptyLeaderboard: 'Ainda não há sessões neste modo.',
       colPlayer: 'Jogador',
-      colScore: 'Pontuação',
+      colScore: 'Pontos por 30 s',
       colAccuracy: 'Precisão',
       colSetup: 'Setup',
       modeLabels: {
@@ -668,7 +668,7 @@ export const translations: Record<Language, Translations> = {
         strafetrack: { label: 'Strafe Track', desc: 'Target that changes direction' },
         switching: { label: 'Switching', desc: 'Switch between targets with HP' },
         peekhold: { label: 'Peek Hold', desc: 'Hold angles and headshots' },
-        counterstrafe: { label: 'Counter-Strafe', desc: 'Stop with A/D and shoot' }
+        counterstrafe: { label: 'Counter-Strafe', desc: 'Move with A/D, stop and shoot' }
       },
       weapons: {
         silenced: { label: 'Phantom / M4A1-S', sub: 'Silenced' },
@@ -816,7 +816,7 @@ export const translations: Record<Language, Translations> = {
       loadingLeaderboard: 'Loading ranking...',
       emptyLeaderboard: 'No sessions in this mode yet.',
       colPlayer: 'Player',
-      colScore: 'Score',
+      colScore: 'Points per 30 s',
       colAccuracy: 'Accuracy',
       colSetup: 'Setup',
       modeLabels: {

@@ -48,6 +48,7 @@ interface Arena3DProps {
   onChangeFov: (fov: number) => void;
   crosshair: CrosshairConfig;
   initialMode?: TrainingMode;
+  onChangeMode?: (mode: TrainingMode) => void;
   activePlaylist?: WarmupPlaylist | null;
   playlistStepIdx?: number;
   onAdvancePlaylist?: () => void;
@@ -108,6 +109,7 @@ export function Arena3D({
   onChangeFov,
   crosshair,
   initialMode,
+  onChangeMode,
   activePlaylist,
   playlistStepIdx = 0,
   onAdvancePlaylist,
@@ -479,7 +481,10 @@ export function Arena3D({
                 role="tab"
                 aria-selected={mode === mId}
                 className={`mode-tab ${mode === mId ? 'mode-tab-active' : ''}`}
-                onClick={() => setMode(mId)}
+                onClick={() => {
+                  setMode(mId);
+                  if (!activePlaylist) onChangeMode?.(mId);
+                }}
               >
                 <strong>{t.arena.modes[mId].label}</strong>
                 <span>{t.arena.modes[mId].desc}</span>
@@ -757,6 +762,9 @@ export function Arena3D({
                           <span>{pt ? 'Correção' : 'Correction'}: <strong>{hud.telemetry.avgMicroCorrectionMs} ms</strong></span>
                         </>
                       )}
+                      {hud.telemetry.counterStrafeAvgErrorMs !== undefined && (
+                        <span>{pt ? 'De parar ao tiro' : 'Stop to shot'}: <strong>{hud.telemetry.counterStrafeAvgErrorMs} ms</strong></span>
+                      )}
                     </div>
                     {hud.telemetry.suggestedCmDeltaPct !== 0 && onApplyAutoSens && roundConversion && (
                       <button
@@ -822,7 +830,11 @@ export function Arena3D({
                       maxLength={32}
                       aria-label={t.arena.nickAria}
                     />
-                    <button type="submit" className="btn-primary" disabled={savingScore}>
+                    <button
+                      type="submit"
+                      className="btn-primary"
+                      disabled={savingScore || hud.score === 0}
+                    >
                       <Trophy size={16} />
                       {savingScore ? t.arena.savingScore : t.arena.saveTop10}
                     </button>

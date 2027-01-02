@@ -276,7 +276,16 @@
   color: var(--text);
 }
 
+/* The last shots of a round must not press the buttons of the summary */
+@keyframes summary-click-guard {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+
 .viewport-shell .arena-overlay {
+  animation: summary-click-guard 0.7s;
   position: absolute;
   inset: 0;
   background: rgba(5, 8, 17, 0.76);

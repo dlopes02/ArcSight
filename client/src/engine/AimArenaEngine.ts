@@ -504,6 +504,8 @@ export class AimArenaEngine {
       this.resetSession();
     }
     this.state = 'playing';
+    // Keys used while playing must not press the last clicked button
+    (document.activeElement as HTMLElement | null)?.blur();
     this.requestPointerLock();
     this.emitHud();
   }
@@ -577,7 +579,8 @@ export class AimArenaEngine {
             .catch(() => {
               this.rawInputActive = false;
               try {
-                canvas.requestPointerLock();
+                // Refused for about a second after ESC: the round stays paused
+                void Promise.resolve(canvas.requestPointerLock()).catch(() => undefined);
               } catch {
                 // ignore
               }
@@ -660,6 +663,7 @@ export class AimArenaEngine {
       for (let i = 0; i < 4; i++) {
         this.spawnSwitchingTarget(i);
       }
+      this.lookAtHeight(5, this.scaledZ(-15));
       return;
     }
 
@@ -984,7 +988,9 @@ export class AimArenaEngine {
 
   private handlePointerMove = (e: MouseEvent): void => {
     if (!this.isLocked || this.state !== 'playing') return;
-    if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return;
+    // The browser joins all the movement of a frame, so a fast flick is far above 300 counts. Only
+    // without raw input can such a value be a false jump of the cursor.
+    if (!this.rawInputActive && (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300)) return;
 
     this.lastMoveX = e.movementX;
     this.lastMoveY = e.movementY;
@@ -1025,11 +1031,16 @@ export class AimArenaEngine {
 
     this.shots += 1;
 
+    let stoppedToShoot = false;
     // Counter-strafe inaccuracy check
     if (this.config.mode === 'counterstrafe') {
       const speed = Math.abs(this.playerVelX);
-      if (this.lastMoveKeyUpAt > 0) {
-        this.counterStrafeErrors.push(Math.min(Math.round(performance.now() - this.lastMoveKeyUpAt), 500));
+      if (speed <= 1.25 && this.lastMoveKeyUpAt > 0) {
+        // Only the first shot after each stop is timed
+        const sinceStop = performance.now() - this.lastMoveKeyUpAt;
+        this.counterStrafeErrors.push(Math.min(Math.round(sinceStop), 500));
+        stoppedToShoot = sinceStop <= 400;
+        this.lastMoveKeyUpAt = 0;
       }
       if (speed > 1.25) {
         this.streak = 0;
@@ -1079,7 +1090,9 @@ export class AimArenaEngine {
               ? 1.25
               : this.config.mode === 'peekhold' && hitTarget.isHead
                 ? 2.0
-                : 1.0;
+                : stoppedToShoot
+                  ? 1.3
+                  : 1.0;
         const sizeMultiplier =
           this.config.targetSize === 'small'
             ? 1.2
@@ -1119,6 +1132,11 @@ export class AimArenaEngine {
     this.isLocked = document.pointerLockElement === this.renderer.domElement;
     if (!this.isLocked && this.state === 'playing') {
       this.state = 'paused';
+    }
+    if (!this.isLocked) {
+      // Releasing a key outside the window is never reported
+      this.keyLeftDown = false;
+      this.keyRightDown = false;
     }
     this.syncClock();
     this.emitHud();
@@ -1167,7 +1185,11 @@ export class AimArenaEngine {
 
   private emitHud(): void {
     const accuracy =
-      this.shots > 0 ? Math.round((this.hits / this.shots) * 1000) / 10 : 100;
+      this.shots > 0
+        ? Math.round((this.hits / this.shots) * 1000) / 10
+        : this.state === 'finished'
+          ? 0
+          : 100;
     const avgReactionMs =
       this.reactionTimes.length > 0
         ? Math.round(
@@ -1250,7 +1272,8 @@ export class AimArenaEngine {
 
         this.trackingSampleAccum += dt;
         if (this.trackingSampleAccum >= 0.08) {
-          this.trackingSampleAccum = 0;
+          // Keep the remainder: the same number of samples on every refresh rate
+          this.trackingSampleAccum -= 0.08;
           this.shots += 1;
           this.raycaster.setFromCamera(this.centerNdc, this.camera);
           const hit = this.raycaster.intersectObject(this.trackingTarget, false).length > 0;
@@ -1288,7 +1311,8 @@ export class AimArenaEngine {
 
         this.trackingSampleAccum += dt;
         if (this.trackingSampleAccum >= 0.08) {
-          this.trackingSampleAccum = 0;
+          // Keep the remainder: the same number of samples on every refresh rate
+          this.trackingSampleAccum -= 0.08;
           this.shots += 1;
           this.raycaster.setFromCamera(this.centerNdc, this.camera);
           const hit = this.raycaster.intersectObject(this.trackingTarget, false).length > 0;
@@ -1312,13 +1336,15 @@ export class AimArenaEngine {
         for (const t of this.targets) {
           if (t.vel) {
             t.mesh.position.addScaledVector(t.vel, dt);
-            if (t.mesh.position.x > 11.5 || t.mesh.position.x < -11.5) t.vel.x = -t.vel.x;
-            if (t.mesh.position.y > 9 || t.mesh.position.y < 1.5) t.vel.y = -t.vel.y;
+            const { x, y } = t.mesh.position;
+            if (Math.abs(x) > 11.5) t.vel.x = -Math.sign(x) * Math.abs(t.vel.x);
+            if (y > 9) t.vel.y = -Math.abs(t.vel.y);
+            else if (y < 1.5) t.vel.y = Math.abs(t.vel.y);
           }
         }
         this.trackingSampleAccum += dt;
         if (this.trackingSampleAccum >= 0.09) {
-          this.trackingSampleAccum = 0;
+          this.trackingSampleAccum -= 0.09;
           this.shots += 1;
           this.raycaster.setFromCamera(this.centerNdc, this.camera);
           const hits = this.raycaster.intersectObjects(

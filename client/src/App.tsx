@@ -496,6 +496,7 @@ export function App() {
                   onChangeFov={setFov}
                   crosshair={crosshair}
                   initialMode={lastMode}
+                  onChangeMode={setLastMode}
                   activePlaylist={activePlaylist}
                   playlistStepIdx={playlistStepIdx}
                   onAdvancePlaylist={() => setPlaylistStepIdx((i) => i + 1)}

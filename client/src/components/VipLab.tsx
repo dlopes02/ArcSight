@@ -67,6 +67,10 @@ export function VipLab() {
     timerRef.current = window.setTimeout(() => {
       greenTimestampRef.current = performance.now();
       setReflexState('ready');
+      // Count from the frame that shows the signal, not from the timer that asked for it
+      requestAnimationFrame(() => {
+        greenTimestampRef.current = performance.now();
+      });
     }, delay);
   };
 
@@ -140,8 +144,9 @@ export function VipLab() {
 
     const now = performance.now();
     if (windowStartRef.current === 0) {
+      // These events happened before the window opened
       windowStartRef.current = now;
-      eventCountRef.current = count;
+      eventCountRef.current = 0;
       return;
     }
 

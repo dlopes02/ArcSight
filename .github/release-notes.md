@@ -4,6 +4,7 @@ Versão standalone 100% portátil para Windows. Basta descarregar **ArcSight_Pro
 
 **Correções**
 - O programa já não abre com a mensagem "can't reach this page" quando é fechado e reaberto logo a seguir.
+- Os tempos em ms da arena estão certos: a espera antes de começar e as pausas já não contam, e com vários alvos mede-se o tempo por alvo.
 - As extensões do browser deixaram de ser carregadas na janela do ArcSight, para não alterarem as cores nem abrirem outras páginas.
 
 **Aspeto**

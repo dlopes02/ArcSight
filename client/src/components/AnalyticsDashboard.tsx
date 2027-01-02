@@ -143,6 +143,7 @@ export function AnalyticsDashboard({
     .join(' ');
 
   const tel = latestWithTelemetry?.telemetry;
+  const hasTargetTimes = (latestWithTelemetry?.avgReactionMs ?? 0) > 0;
   const totalErr = (tel?.overshoots ?? 0) + (tel?.undershoots ?? 0);
   const overPct = totalErr > 0 ? Math.round(((tel?.overshoots ?? 0) / totalErr) * 100) : 50;
 
@@ -353,11 +354,11 @@ export function AnalyticsDashboard({
               <div className="metrics-grid compact-metrics">
                 <div className="metric-box">
                   <span>{pt ? 'Tempo até ao alvo' : 'Time to Target'}</span>
-                  <strong>{tel.avgTimeToTargetMs} ms</strong>
+                  <strong>{hasTargetTimes ? `${tel.avgTimeToTargetMs} ms` : '—'}</strong>
                 </div>
                 <div className="metric-box">
                   <span>{pt ? 'Correção final' : 'Micro-Correction'}</span>
-                  <strong>{tel.avgMicroCorrectionMs} ms</strong>
+                  <strong>{hasTargetTimes ? `${tel.avgMicroCorrectionMs} ms` : '—'}</strong>
                 </div>
               </div>
             </div>

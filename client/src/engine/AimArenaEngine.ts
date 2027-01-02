@@ -154,6 +154,9 @@ export class AimArenaEngine {
   private quadrantMisses = { tl: 0, tr: 0, bl: 0, br: 0 };
   private timeToTargetList: number[] = [];
   private microCorrectionList: number[] = [];
+  private lastHitAt = 0;
+  // When the round clock stopped (before the start or on pause); null while it runs
+  private clockStoppedAt: number | null = performance.now();
   private lastMoveX = 0;
   private lastMoveY = 0;
 
@@ -512,6 +515,8 @@ export class AimArenaEngine {
     this.quadrantMisses = { tl: 0, tr: 0, bl: 0, br: 0 };
     this.timeToTargetList = [];
     this.microCorrectionList = [];
+    this.lastHitAt = 0;
+    this.clockStoppedAt = performance.now();
     this.lastMoveX = 0;
     this.lastMoveY = 0;
     this.strafePos.set(0, 3.0, -13.5);
@@ -785,6 +790,40 @@ export class AimArenaEngine {
     }
   };
 
+  /** Time spent before the start or on pause must not count as reaction time. */
+  private syncClock(): void {
+    const running = this.state === 'playing' && this.isLocked;
+    const now = performance.now();
+    if (!running) {
+      this.clockStoppedAt ??= now;
+      return;
+    }
+    if (this.clockStoppedAt === null) return;
+
+    const stoppedAt = this.clockStoppedAt;
+    this.clockStoppedAt = null;
+    const shift = (at: number) => at + now - Math.max(stoppedAt, at);
+    for (const t of this.targets) {
+      const spawnedAt = shift(t.spawnedAt);
+      if (t.expiresAt !== undefined) t.expiresAt += spawnedAt - t.spawnedAt;
+      t.spawnedAt = spawnedAt;
+      if (t.enteredNearAt !== undefined) t.enteredNearAt = shift(t.enteredNearAt);
+    }
+    if (this.lastHitAt > 0) this.lastHitAt = shift(this.lastHitAt);
+    if (this.lastMoveKeyUpAt > 0) this.lastMoveKeyUpAt = shift(this.lastMoveKeyUpAt);
+  }
+
+  /** Tracks when the crosshair last arrived near each target; leaving the area clears it. */
+  private updateNearTargets(now: number): void {
+    this.camera.updateMatrixWorld();
+    for (const t of this.targets) {
+      this.tempProj.copy(t.mesh.position).project(this.camera);
+      const dist = Math.hypot(this.tempProj.x, this.tempProj.y);
+      if (dist < 0.14) t.enteredNearAt ??= now;
+      else if (dist > 0.2) t.enteredNearAt = undefined;
+    }
+  }
+
   private recordMissTelemetry(): void {
     const candidates = this.trackingTarget
       ? [this.trackingTarget.position]
@@ -878,20 +917,13 @@ export class AimArenaEngine {
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = this.pitch;
 
-    // Record first entry into target's near cone for Time-to-Target vs Micro-Correction
-    const now = performance.now();
-    for (const t of this.targets) {
-      if (t.enteredNearAt !== undefined) continue;
-      this.tempProj.copy(t.mesh.position).project(this.camera);
-      if (Math.hypot(this.tempProj.x, this.tempProj.y) < 0.14) {
-        t.enteredNearAt = now;
-      }
-    }
+    this.updateNearTargets(performance.now());
   };
 
   private handleMouseDown = (e: MouseEvent): void => {
     if (e.button !== 0) return;
 
+    this.syncClock();
     if (!this.isLocked) {
       if (this.state === 'idle' || this.state === 'paused') {
         this.startOrResume();
@@ -936,14 +968,19 @@ export class AimArenaEngine {
         const hitTarget = this.targets[idx];
         const now = performance.now();
         const reaction = Math.min(now - hitTarget.spawnedAt, 3000);
-        this.reactionTimes.push(reaction);
-        if (hitTarget.enteredNearAt !== undefined) {
-          this.timeToTargetList.push(Math.max(0, hitTarget.enteredNearAt - hitTarget.spawnedAt));
-          this.microCorrectionList.push(Math.max(0, now - hitTarget.enteredNearAt));
-        } else {
-          this.timeToTargetList.push(reaction);
-          this.microCorrectionList.push(0);
-        }
+
+        // With several targets on screen, each one is timed from the previous hit, not from when
+        // it appeared, so waiting for its turn does not count. Travel + correction = targetTime.
+        const startedAt = Math.max(hitTarget.spawnedAt, this.lastHitAt);
+        const targetTime = Math.min(now - startedAt, 10000);
+        const travelTime = Math.min(
+          Math.max(0, (hitTarget.enteredNearAt ?? now) - startedAt),
+          targetTime
+        );
+        this.lastHitAt = now;
+        this.reactionTimes.push(targetTime);
+        this.timeToTargetList.push(travelTime);
+        this.microCorrectionList.push(targetTime - travelTime);
 
         this.hits += 1;
         this.streak += 1;
@@ -999,6 +1036,7 @@ export class AimArenaEngine {
     if (!this.isLocked && this.state === 'playing') {
       this.state = 'paused';
     }
+    this.syncClock();
     this.emitHud();
   };
 
@@ -1008,6 +1046,7 @@ export class AimArenaEngine {
     if (this.state === 'playing') {
       this.state = 'paused';
     }
+    this.syncClock();
     this.emitHud();
   };
 
@@ -1092,6 +1131,7 @@ export class AimArenaEngine {
       }
     }
 
+    this.syncClock();
     if (this.state === 'playing' && this.isLocked) {
       this.elapsedSec += dt;
       if (!this.isInfiniteDuration()) {
@@ -1255,6 +1295,8 @@ export class AimArenaEngine {
         this.playerX = THREE.MathUtils.clamp(this.playerX + this.playerVelX * dt, -6.5, 6.5);
         this.camera.position.x = this.playerX;
       }
+
+      this.updateNearTargets(performance.now());
 
       if (!this.isInfiniteDuration() && this.timeLeft <= 0) {
         this.timeLeft = 0;

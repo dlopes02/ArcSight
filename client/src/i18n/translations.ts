@@ -119,6 +119,7 @@ export interface Translations {
     hudTime: string;
     hudAccuracy: string;
     hudReaction: string;
+    hudTargetTime: string;
     hudStreak: string;
     hudSens: string;
     pausedEyebrow: string;
@@ -128,6 +129,7 @@ export interface Translations {
     ptsSuffix: string;
     summaryAccuracy: string;
     summaryReaction: string;
+    summaryTargetTime: string;
     summaryMaxStreak: string;
     summaryPace: string;
     discordCopied: string;
@@ -140,6 +142,7 @@ export interface Translations {
       score: string;
       accuracy: string;
       reaction: string;
+      reactionLabel: string;
       bestStreak: number;
       kps: string;
       gameShort: string;
@@ -416,6 +419,7 @@ export const translations: Record<Language, Translations> = {
       hudTime: 'TEMPO',
       hudAccuracy: 'PRECISÃO',
       hudReaction: 'REAÇÃO',
+      hudTargetTime: 'POR ALVO',
       hudStreak: 'SÉRIE',
       hudSens: 'Sens',
       pausedEyebrow: 'SESSÃO PAUSADA (ESC)',
@@ -425,6 +429,7 @@ export const translations: Record<Language, Translations> = {
       ptsSuffix: 'pts',
       summaryAccuracy: 'Precisão',
       summaryReaction: 'Reação',
+      summaryTargetTime: 'Tempo por alvo',
       summaryMaxStreak: 'Melhor série',
       summaryPace: 'Ritmo',
       discordCopied: 'Copiado. Cola no Discord com Ctrl+V.',
@@ -433,7 +438,7 @@ export const translations: Record<Language, Translations> = {
         [
           `🎯 **ARCSIGHT — [${p.tier} ${p.title}]**`,
           `🕹️ Modo: **${p.mode}** (${p.durationSec}s) | Pontuação: **${p.score} pts**`,
-          `🔥 Precisão: **${p.accuracy}%** | Reação: **${p.reaction}** | Série: **${p.bestStreak}x** (${p.kps} alvos/s)`,
+          `🔥 Precisão: **${p.accuracy}%** | ${p.reactionLabel}: **${p.reaction}** | Série: **${p.bestStreak}x** (${p.kps} alvos/s)`,
           `⚙️ Setup: **${p.gameShort}** · Sens **${p.targetSens}** (${p.targetDpi} DPI · ${p.cmPer360} cm/360°)`,
           `🔗 Tenta bater o meu recorde: ${p.shareUrl}`
         ].join('\n'),
@@ -705,6 +710,7 @@ export const translations: Record<Language, Translations> = {
       hudTime: 'TIME',
       hudAccuracy: 'ACCURACY',
       hudReaction: 'REACTION',
+      hudTargetTime: 'PER TARGET',
       hudStreak: 'STREAK',
       hudSens: 'Sens',
       pausedEyebrow: 'SESSION PAUSED (ESC)',
@@ -714,6 +720,7 @@ export const translations: Record<Language, Translations> = {
       ptsSuffix: 'pts',
       summaryAccuracy: 'Accuracy',
       summaryReaction: 'Reaction',
+      summaryTargetTime: 'Time per target',
       summaryMaxStreak: 'Best Streak',
       summaryPace: 'Pace',
       discordCopied: 'Copied. Paste it in Discord with Ctrl+V.',
@@ -722,7 +729,7 @@ export const translations: Record<Language, Translations> = {
         [
           `🎯 **ARCSIGHT — [${p.tier} ${p.title}]**`,
           `🕹️ Mode: **${p.mode}** (${p.durationSec}s) | Score: **${p.score} pts**`,
-          `🔥 Accuracy: **${p.accuracy}%** | Reaction: **${p.reaction}** | Streak: **${p.bestStreak}x** (${p.kps} targets/s)`,
+          `🔥 Accuracy: **${p.accuracy}%** | ${p.reactionLabel}: **${p.reaction}** | Streak: **${p.bestStreak}x** (${p.kps} targets/s)`,
           `⚙️ Setup: **${p.gameShort}** · Sens **${p.targetSens}** (${p.targetDpi} DPI · ${p.cmPer360} cm/360°)`,
           `🔗 Try to beat my record: ${p.shareUrl}`
         ].join('\n'),

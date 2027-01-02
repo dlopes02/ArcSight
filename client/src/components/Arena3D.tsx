@@ -392,6 +392,10 @@ export function Arena3D({
   const rank = computeMatchRank(hud.score, effectiveDuration, hud.accuracy);
   const kps = (hud.hits / Math.max(effectiveDuration, 1)).toFixed(2);
 
+  // Only these modes show one new target at a time; the others measure the time between hits
+  const measuresReaction = mode === 'reflex' || mode === 'peekhold';
+  const reactionLabel = measuresReaction ? t.arena.summaryReaction : t.arena.summaryTargetTime;
+
   const handleCopyDiscordShare = async () => {
     const shareUrl =
       typeof window !== 'undefined' && window.location.href.startsWith('http')
@@ -404,7 +408,8 @@ export function Arena3D({
       durationSec: effectiveDuration,
       score: hud.score.toLocaleString(numberLocale),
       accuracy: hud.accuracy.toFixed(1),
-      reaction: hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : 'N/A',
+      reaction: hud.avgReactionMs > 0 ? `${hud.avgReactionMs} ms` : 'N/A',
+      reactionLabel,
       bestStreak: hud.bestStreak,
       kps,
       gameShort: targetGame?.shortName ?? 'FPS',
@@ -625,8 +630,8 @@ export function Arena3D({
               <strong>{hud.accuracy.toFixed(1)}%</strong>
             </div>
             <div className="hud-pill">
-              <span>{t.arena.hudReaction}</span>
-              <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : '—'}</strong>
+              <span>{measuresReaction ? t.arena.hudReaction : t.arena.hudTargetTime}</span>
+              <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs} ms` : '—'}</strong>
             </div>
             {hud.rawInputActive && (
               <div className="hud-pill hud-raw">
@@ -726,8 +731,8 @@ export function Arena3D({
                     <strong>{hud.accuracy.toFixed(1)}%</strong>
                   </div>
                   <div>
-                    <span>{t.arena.summaryReaction}</span>
-                    <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs}ms` : '—'}</strong>
+                    <span>{reactionLabel}</span>
+                    <strong>{hud.avgReactionMs > 0 ? `${hud.avgReactionMs} ms` : '—'}</strong>
                   </div>
                   <div>
                     <span>{t.arena.summaryMaxStreak}</span>
@@ -744,8 +749,12 @@ export function Arena3D({
                     <div className="summary-tel-row">
                       <span>{pt ? 'Passou do alvo' : 'Overshoot'}: <strong>{hud.telemetry.overshoots}</strong></span>
                       <span>{pt ? 'Ficou curto' : 'Undershoot'}: <strong>{hud.telemetry.undershoots}</strong></span>
-                      <span>{pt ? 'Até ao alvo' : 'Time to target'}: <strong>{hud.telemetry.avgTimeToTargetMs}ms</strong></span>
-                      <span>{pt ? 'Correção' : 'Correction'}: <strong>{hud.telemetry.avgMicroCorrectionMs}ms</strong></span>
+                      {hud.avgReactionMs > 0 && (
+                        <>
+                          <span>{pt ? 'Até ao alvo' : 'Time to target'}: <strong>{hud.telemetry.avgTimeToTargetMs} ms</strong></span>
+                          <span>{pt ? 'Correção' : 'Correction'}: <strong>{hud.telemetry.avgMicroCorrectionMs} ms</strong></span>
+                        </>
+                      )}
                     </div>
                     {hud.telemetry.suggestedCmDeltaPct !== 0 && onApplyAutoSens && (
                       <button
